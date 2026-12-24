@@ -124,3 +124,18 @@ class DatasetRefreshSafetyTests(TestCase):
         first = _generate_monthly_data("Example Plaza", 17.4, 78.4, "Telangana")
         second = _generate_monthly_data("Example Plaza", 17.4, 78.4, "Telangana")
         self.assertEqual(first, second)
+
+
+class MobilityDashboardTests(TestCase):
+    def test_dashboard_requires_authentication(self):
+        response = self.client.get("/insights/")
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login/", response.url)
+
+    def test_authenticated_dashboard_renders(self):
+        user = User.objects.create_user(username="dashboard-user", password="test-password-123")
+        self.client.force_login(user)
+        response = self.client.get("/insights/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "India mobility intelligence")
+        self.assertContains(response, "Prototype data notice")
