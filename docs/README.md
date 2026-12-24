@@ -14,12 +14,12 @@ This documentation-only workstream audits the Smart Mobility Insights prototype 
 
 | Track | Research | Principal output |
 |---|---|---|
-| 01 | Data governance and provenance | Dataset registry, freshness, validation and lineage contract |
-| 02 | Traffic and ETA reliability | Honest ETA semantics, time-dependent model and calibration plan |
-| 03 | Toll estimation | Separation of official tariffs from historical FASTag averages |
-| 04 | Geospatial correctness and scale | Route corridor matching, spatial indexing and geometry handling |
-| 05 | Provider resilience | API policy compliance, caching, retries and provider abstraction |
-| 06 | Production security and operations | Deployment controls, privacy, backups and observability |
+| 01 | [Data governance and provenance](research/01-data-governance-and-provenance.md) | Dataset registry, freshness, validation and lineage contract |
+| 02 | [Traffic and ETA reliability](research/02-traffic-and-eta-reliability.md) | Honest ETA semantics, time-dependent model and calibration plan |
+| 03 | [Toll estimation](research/03-toll-estimation-methodology.md) | Separation of official tariffs from historical FASTag averages |
+| 04 | [Geospatial correctness and scale](research/04-geospatial-correctness-and-scale.md) | Route corridor matching, spatial indexing and geometry handling |
+| 05 | [Provider resilience](research/05-external-provider-resilience.md) | API policy compliance, caching, retries and provider abstraction |
+| 06 | [Production security and operations](research/06-production-security-and-operations.md) | Deployment controls, privacy, backups and observability |
 
 ## Review and delivery
 
