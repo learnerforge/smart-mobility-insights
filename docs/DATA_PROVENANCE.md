@@ -8,7 +8,7 @@ This repository is a prototype. A dataset being stored in a Django model does no
 
 | Dataset | Current implementation | Trust classification | Work required before analytical use |
 |---|---|---|---|
-| FASTag transactions | `insights/datasets/fastag.py` generates monthly rows from a hard-coded plaza list using deterministic-looking arithmetic based on Python's process-randomized `hash()`. | Synthetic demonstration data. Not observed transaction data. | Replace generator with a documented official extract; preserve source URL, publication date, retrieval timestamp, licence, raw-file hash, unit and schema version. |
+| FASTag transactions | `insights/datasets/fastag.py` generates monthly rows from a hard-coded plaza list using stable SHA-256-derived demonstration values. | Synthetic demonstration data. Not observed transaction data. | Replace generator with a documented official extract; preserve source URL, publication date, retrieval timestamp, licence, raw-file hash, unit and schema version. |
 | Toll plaza locations | Hard-coded list in `fastag.py`; seed command creates plaza rows from it. | Unverified reference data. | Reconcile identifiers, coordinates, direction, operating status and plaza ownership with an authoritative source. |
 | National highways | `nh_geospatial.py` downloads a third-party GitHub release GeoJSON. | Third-party mirror; source provenance and update date are not verified by this application. | Record upstream commit/release, file hash, licence and official cross-check; validate geometry and CRS. |
 | Road accident, road-user and collision records | Bundled sample arrays in `road_accidents.py`. | Sample/demo data. | Connect to exact MoRTH source resources and retain original tables and definitions. |
