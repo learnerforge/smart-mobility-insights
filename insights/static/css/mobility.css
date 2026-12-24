@@ -225,3 +225,9 @@ html[data-theme="dark"] .auth-card .auth-mark { color:#101419; background:#e5ebf
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
 }
+
+.trip-history { padding-top: 4px; border-top: 1px solid var(--sm-line); }
+.trip-history-item { padding:10px 11px; margin-top:7px; border:1px solid var(--sm-line); border-radius:10px; background:var(--sm-surface-2); }
+.trip-history-item strong { display:block; overflow-wrap:anywhere; color:var(--sm-ink); font-size:11px; }
+.trip-history-item p { margin-top:4px; font-size:10px; }
+#trip-history-list[hidden] { display:none; }
