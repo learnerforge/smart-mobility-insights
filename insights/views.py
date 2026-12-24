@@ -489,11 +489,14 @@ def health_check(request):
 @login_required
 def api_fastag_stats(request):
     from .models import FASTagTransaction
-    year = request.GET.get("year")
+    year = request.GET.get("year", "").strip()
     state = request.GET.get("state")
     qs = FASTagTransaction.objects.select_related("plaza")
     if year:
-        qs = qs.filter(fiscal_year=year)
+        if len(year) == 4 and year.isdigit():
+            qs = qs.filter(fiscal_year__startswith=year)
+        else:
+            qs = qs.filter(fiscal_year=year)
     if state:
         qs = qs.filter(plaza__state=state)
     total_volume = qs.aggregate(Sum("vehicle_count"))["vehicle_count__sum"] or 0
