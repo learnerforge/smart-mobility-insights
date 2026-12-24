@@ -362,7 +362,7 @@ def api_road_conditions(request):
             return JsonResponse({"error": "Provide valid coordinates and a radius between 0 and 50 km."}, status=400)
         ids = []
         for rc in qs:
-            if _haversine(clat, clng, rc.lat, rc.lng) <= r:
+            if _haversine(clat, clng, rc.lat, rc.lng) <= r * 1000:
                 ids.append(rc.id)
         qs = qs.filter(id__in=ids)
     data = list(qs.values(
