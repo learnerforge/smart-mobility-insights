@@ -194,3 +194,19 @@ class ReadApiParameterValidationTests(TestCase):
     def test_road_condition_search_rejects_invalid_radius(self):
         response = self.client.get("/api/road-conditions/?lat=17.4&lng=78.4&radius=-1")
         self.assertEqual(response.status_code, 400)
+
+
+    def test_road_condition_radius_is_measured_in_kilometres(self):
+        from .models import RoadCondition
+
+        RoadCondition.objects.create(
+            road_name="Nearby Road",
+            lat=17.401,
+            lng=78.4,
+            condition_type="pothole",
+            severity="medium",
+            status="reported",
+        )
+        response = self.client.get("/api/road-conditions/?lat=17.4&lng=78.4&radius=5")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.json()), 1)
