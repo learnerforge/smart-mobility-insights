@@ -61,21 +61,24 @@ def get_area_factor(origin_lat, origin_lng, dest_lat, dest_lng, congestion_logs)
     mid_lat = (origin_lat + dest_lat) / 2
     mid_lng = (origin_lng + dest_lng) / 2
     radius = max(_haversine(origin_lat, origin_lng, dest_lat, dest_lng) / 2, 3)
-    count = 0
+    nearby_levels = []
     for log in congestion_logs:
         log_lat = log.get("lat")
         log_lng = log.get("lng")
-        if log_lat is not None and log_lng is not None:
+        if log_lat is None or log_lng is None:
+            continue
+        try:
             dist = _haversine(mid_lat, mid_lng, float(log_lat), float(log_lng))
-            if dist <= radius:
-                count += 1
-    if count > 15:
-        return 2.0
-    elif count > 8:
-        return 1.5
-    elif count > 3:
-        return 1.2
-    return 1.0
+            level = float(log.get("level", 1.0))
+        except (TypeError, ValueError):
+            continue
+        if dist <= radius and math.isfinite(level):
+            nearby_levels.append(max(1.0, min(level, 2.0)))
+
+    # This remains a coarse midpoint heuristic, not route-segment traffic data.
+    if not nearby_levels:
+        return 1.0
+    return round(max(1.0, min(sum(nearby_levels) / len(nearby_levels), 2.0)), 2)
 
 
 def get_traffic_info(
