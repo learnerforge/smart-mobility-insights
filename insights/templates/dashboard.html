@@ -90,13 +90,16 @@
     function draw(id, type, labels, datasets, options={}) {
         const canvas = $(id);
         if (!canvas) return;
+        const frame = canvas.parentElement;
+        frame.querySelector('.chart-empty')?.remove();
+        canvas.hidden = false;
         if (charts[id]) charts[id].destroy();
         charts[id] = new Chart(canvas, {
             type, data:{labels,datasets},
             options:{
                 responsive:true, maintainAspectRatio:false,
                 animation:{duration:reducedMotion ? 0 : 220},
-                plugins:{legend:{display:datasets.length > 1, position:'bottom'}},
+                plugins:{legend:{display:datasets.length > 1 || type === 'doughnut', position:'bottom'}},
                 scales:type === 'doughnut' ? {} : {
                     x:{grid:{display:false},ticks:{maxRotation:0}},
                     y:{beginAtZero:true,grid:{color:'rgba(120,130,145,.12)'}}
@@ -110,8 +113,14 @@
         const frame = canvas?.parentElement;
         if (!frame) return;
         if (charts[id]) { charts[id].destroy(); delete charts[id]; }
-        frame.innerHTML = '<p class="chart-empty"></p>';
-        frame.querySelector('.chart-empty').textContent = message;
+        canvas.hidden = true;
+        let placeholder = frame.querySelector('.chart-empty');
+        if (!placeholder) {
+            placeholder = document.createElement('p');
+            placeholder.className = 'chart-empty';
+            frame.append(placeholder);
+        }
+        placeholder.textContent = message;
     }
     async function loadDashboard() {
         $('dashboard-status').textContent = 'Refreshing indicators…';
