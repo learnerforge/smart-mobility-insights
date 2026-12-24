@@ -12,6 +12,7 @@ from django.db.models import Avg, Count, Sum
 from django.db.utils import IntegrityError
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
+from django.utils import timezone
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_http_methods, require_POST
 
@@ -166,7 +167,13 @@ def api_route(request):
         osrm_data = get_routes(origin_lat, origin_lng, dest_lat, dest_lng)
         if osrm_data.get("code") != "Ok" or not osrm_data.get("routes"):
             return JsonResponse({"error": "No drivable route was returned for these locations."}, status=422)
-        congestion_logs = list(CongestionLog.objects.all().values("location_name", "lat", "lng"))
+        # Ignore stale observations; route searches themselves are never recorded as traffic.
+        recent_cutoff = timezone.now() - timedelta(hours=2)
+        congestion_logs = list(
+            CongestionLog.objects.filter(created_at__gte=recent_cutoff).values(
+                "location_name", "lat", "lng", "level", "created_at"
+            )
+        )
         traffic = get_traffic_info(
             origin_name, dest_name, congestion_logs,
             origin_lat=origin_lat, origin_lng=origin_lng,
