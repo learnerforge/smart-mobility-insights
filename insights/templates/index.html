@@ -7,7 +7,8 @@
 
 {% endblock %}
 {% block content %}
-<div class="planner-layout" id="planner-layout">\n<div id="sidebar" aria-label="Route planning controls">
+<div class="planner-layout" id="planner-layout">
+<div id="sidebar" aria-label="Route planning controls">
     <div class="sidebar-inner">
                 <div class="sidebar-heading">
             <i class="bi bi-geo-alt fs-4" aria-hidden="true"></i>
@@ -83,8 +84,8 @@
     </div>
 
     <div class="sidebar-footnote"><i class="bi bi-info-circle me-1" aria-hidden="true"></i>Prototype data and indicative estimates. Map data © OpenStreetMap contributors.</div>
-    <div class="report-section">
-        <h6><i class="bi bi-megaphone me-1"></i>Report Road Condition</h6>
+    <section class="report-section" aria-labelledby="report-heading">
+        <h2 id="report-heading"><i class="bi bi-megaphone me-1" aria-hidden="true"></i>Report a road condition</h2>
         <div class="mb-2">
             <input id="rc-road-name" class="form-control form-control-sm mb-1" placeholder="Road name (click map)">
             <select id="rc-type" class="form-select form-select-sm mb-1">
@@ -107,6 +108,7 @@
             <button id="report-condition-btn" type="button" class="btn btn-sm btn-warning w-100"><i class="bi bi-send me-1"></i>Submit Report</button>
         </div>
     </div>
+</section>
 </div>
 <div id="map-stage" aria-label="Interactive route map">
     <div id="map" role="application" aria-label="Map of India. Use the route planner controls to choose origin and destination."></div>
