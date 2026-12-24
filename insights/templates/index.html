@@ -494,7 +494,7 @@ function findRoute() {
                     <div class="col-4"><span class="label">ETA</span><div class="value">${route.adjusted_duration_min} min</div></div>
                     <div class="col-4"><span class="label">Toll</span><div class="value">₹${route.toll || 'N/A'}</div></div>
                 </div>
-                <div class="mt-1"><span class="label">Pricing:</span> ${route.pricing_model || 'N/A'}${route.pricing_model === 'fastag' ? ' <span class="badge bg-primary" style="font-size:9px;">volume-based</span>' : ''}</div>
+                <div class="mt-1"><span class="label">Pricing:</span> ${escapeHTML(route.pricing_model || 'N/A')}${route.pricing_model === 'fastag' ? ' <span class="badge bg-primary" style="font-size:9px;">volume-based</span>' : ''}</div>
                 ${route.road_condition_factor > 0 ? `<div class="mt-1 text-danger small">Road condition delay: +${(route.road_condition_factor * 100).toFixed(0)}%</div>` : ''}
                 ${route.traffic.weather_factor > 0 ? `<div class="mt-1 text-primary small"><strong>Weather:</strong> ${escapeHTML(route.traffic.weather_description)} — +${(route.traffic.weather_factor * 100).toFixed(0)}% delay</div>` : ''}
                 ${hasPlazas ? '<div class="mt-1 text-center"><span class="badge bg-light text-primary border" style="font-size:9px;cursor:pointer;">▼ Toll Plazas (' + route.toll_plazas.length + ')</span></div>' : ''}
@@ -601,7 +601,7 @@ function loadRoadConditions() {
                         iconAnchor: [12, 12],
                     })
                 }).addTo(map);
-                marker.bindPopup(`<strong>${escapeHTML(rc.road_name)}</strong><br>Type: ${escapeHTML(rc.condition_type)}<br>Severity: ${escapeHTML(rc.severity)}<br>Status: ${escapeHTML(rc.status)}<br>Reports: ${rc.report_count}${rc.description ? '<br>' + rc.description : ''}`);
+                marker.bindPopup(`<strong>${escapeHTML(rc.road_name)}</strong><br>Type: ${escapeHTML(rc.condition_type)}<br>Severity: ${escapeHTML(rc.severity)}<br>Status: ${escapeHTML(rc.status)}<br>Reports: ${rc.report_count}${rc.description ? '<br>' + escapeHTML(rc.description) : ''}`);
                 conditionMarkers.push(marker);
             });
         })
@@ -687,13 +687,13 @@ function nhColor(nhNum) {
 }
 
 // === Dataset Overlays ===
-let plazaClusterGroup = L.markerClusterGroup({
+let plazaClusterGroup = L.markerClusterGroup ? L.markerClusterGroup({
     maxClusterRadius: 60,
     spiderfyOnMaxZoom: true,
     showCoverageOnHover: false,
     zoomToBoundsOnClick: true,
     disableClusteringAtZoom: 15,
-});
+}) : L.layerGroup();
 let highwayLayers = {};
 let plazasVisible = true;
 let highwaysVisible = true;
@@ -751,7 +751,7 @@ function loadTollPlazas() {
                 const m = L.marker([p.latitude, p.longitude], { icon: tollIcon(p.avg_toll) });
                 m.bindPopup(`
                     <div style="min-width:200px;">
-                        <strong style="font-size:14px;">${p.name}</strong><br>
+                        <strong style="font-size:14px;">${escapeHTML(p.name)}</strong><br>
                         <span style="color:#6c757d;">${escapeHTML(p.state)}</span>
                         <hr style="margin:6px 0;">
                         <table style="font-size:13px;width:100%;">
@@ -765,7 +765,7 @@ function loadTollPlazas() {
             });
             map.addLayer(plazaClusterGroup);
         })
-        .catch(() => {});
+        .catch(() => showToast('Toll plaza data is temporarily unavailable.', 'error'));
 }
 
 function renderHighways(filterNh) {
@@ -841,7 +841,7 @@ function loadNationalHighways() {
             });
             renderHighways('');
         })
-        .catch(() => {});
+        .catch(() => showToast('National highway data is temporarily unavailable.', 'error'));
 }
 
 // === Auto-load overlays on page start ===
