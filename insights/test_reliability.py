@@ -139,3 +139,39 @@ class MobilityDashboardTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "India mobility intelligence")
         self.assertContains(response, "Prototype data notice")
+
+
+class RoadConditionApiValidationTests(TestCase):
+    def setUp(self):
+        user = User.objects.create_user(username="report-user", password="test-password-123")
+        self.client.force_login(user)
+
+    def test_invalid_condition_type_is_rejected(self):
+        response = self.client.post(
+            "/api/road-conditions/report/",
+            data=json.dumps({
+                "road_name": "Test Road",
+                "lat": 17.4,
+                "lng": 78.4,
+                "condition_type": "made_up_condition",
+                "severity": "high",
+            }),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 400)
+        from .models import RoadCondition
+        self.assertEqual(RoadCondition.objects.count(), 0)
+
+    def test_invalid_coordinates_are_rejected(self):
+        response = self.client.post(
+            "/api/road-conditions/report/",
+            data=json.dumps({
+                "road_name": "Test Road",
+                "lat": 91,
+                "lng": 78.4,
+                "condition_type": "pothole",
+                "severity": "high",
+            }),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 400)
