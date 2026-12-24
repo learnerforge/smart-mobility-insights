@@ -365,13 +365,41 @@ def api_road_conditions(request):
 def api_report_road_condition(request):
     try:
         body = json.loads(request.body)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse({"error": "Request body must be valid JSON."}, status=400)
+    if not isinstance(body, dict):
+        return JsonResponse({"error": "Request body must be a JSON object."}, status=400)
+
+    road_name = str(body.get("road_name", "")).strip()
+    condition_type = str(body.get("condition_type", "")).strip()
+    severity = str(body.get("severity", "medium")).strip()
+    description = str(body.get("description", "")).strip()
+    try:
+        latitude, longitude = float(body["lat"]), float(body["lng"])
+        if not math.isfinite(latitude) or not math.isfinite(longitude):
+            raise ValueError
+        if not -90 <= latitude <= 90 or not -180 <= longitude <= 180:
+            raise ValueError
+    except (KeyError, TypeError, ValueError):
+        return JsonResponse({"error": "Valid latitude and longitude are required."}, status=400)
+
+    valid_types = {choice[0] for choice in RoadCondition.CONDITION_CHOICES}
+    valid_severities = {choice[0] for choice in RoadCondition.SEVERITY_CHOICES}
+    if not road_name or len(road_name) > 255:
+        return JsonResponse({"error": "Road name is required and must be at most 255 characters."}, status=400)
+    if condition_type not in valid_types or severity not in valid_severities:
+        return JsonResponse({"error": "Unsupported condition type or severity."}, status=400)
+    if len(description) > 2000:
+        return JsonResponse({"error": "Description must be at most 2000 characters."}, status=400)
+
+    try:
         rc, created = report_condition(
-            road_name=body["road_name"],
-            lat=float(body["lat"]),
-            lng=float(body["lng"]),
-            condition_type=body["condition_type"],
-            severity=body.get("severity", "medium"),
-            description=body.get("description", ""),
+            road_name=road_name,
+            lat=latitude,
+            lng=longitude,
+            condition_type=condition_type,
+            severity=severity,
+            description=description,
             user=request.user,
         )
         return JsonResponse({
@@ -380,9 +408,9 @@ def api_report_road_condition(request):
             "report_count": rc.report_count,
             "created": created,
         })
-    except Exception as e:
-        logger.exception("Road condition report failed for user %s", request.user.username)
-        return JsonResponse({"error": str(e)}, status=500)
+    except Exception:
+        logger.exception("Road condition report failed for user %s", request.user.pk)
+        return JsonResponse({"error": "Unable to save this road-condition report."}, status=500)
 
 
 @staff_member_required
