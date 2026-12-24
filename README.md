@@ -125,7 +125,6 @@ The management commands currently load a mixture of bundled sample records, gene
 
 | Page | URL | Auth |
 |------|:---:|:----:|
-| Mobility Intelligence Dashboard | `/insights/` | Login |
 | Route Planner (Map) | `/` | Login |
 | Mobility Intelligence Dashboard | `/insights/` | Login |
 | Login | `/login/` | Anonymous |
