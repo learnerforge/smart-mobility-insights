@@ -207,18 +207,21 @@ html[data-theme="dark"] .auth-card .auth-mark { color:#101419; background:#e5ebf
   .app-nav-link .nav-label, .app-user { display:none; }
   .planner-layout {
     height:calc(100dvh - var(--sm-nav-height)); min-height:0;
-    grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(250px, 43dvh) minmax(0,1fr);
+    grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(210px, 43dvh) minmax(200px,1fr);
   }
   #sidebar { grid-row:1; border-right:0; border-bottom:1px solid var(--sm-line); }
   .sidebar-inner { padding:14px 14px 12px; }
   .sidebar-heading { margin-bottom:12px; }
   .sidebar-heading h1 { font-size:16px; }
   .section-label { margin-top:11px; }
-  #map-stage { grid-row:2; }
+  #map-stage { grid-row:2; min-height:200px; }
+  #map { min-height:0; }
   .planner-layout.sidebar-collapsed { grid-template-rows:0 minmax(0,1fr); }
   .planner-layout.sidebar-collapsed #sidebar { display:none; }
   .map-topline { top:9px; left:9px; right:9px; }
-  .map-status { padding:8px 10px; font-size:10px; }
+  .map-status { max-width:min(170px, 46%); padding:8px 10px; font-size:10px; }
+  .map-actions .app-icon-btn { width:34px; height:34px; }
+  .app-brand { font-size:12px; }
   .map-legend { left:9px; bottom:10px; gap:8px; padding:7px 9px; font-size:9px; }
   .auth-card { padding:25px 21px; }
 }
