@@ -144,7 +144,7 @@ All require authentication unless noted.
 | `/api/road-conditions/` | GET | Login | Road conditions with optional lat/lng/radius filter |
 | `/api/road-conditions/report/` | POST | Login | Report a road condition (JSON body) |
 | `/api/road-conditions/<id>/resolve/` | POST | Staff | Resolve/verify a condition |
-| `/api/road-conditions/stats/` | GET | No Auth | Condition type/severity breakdown |
+| `/api/road-conditions/stats/` | GET | Staff | Condition type/severity breakdown |
 | `/api/fastag/stats/` | GET | Login | FASTag transaction volume & amount by state |
 | `/api/toll-plazas/` | GET | Login | All toll plazas with lat/lng for map overlay |
 | `/api/national-highways/` | GET | Login | All NH features merged by number, simplified GeoJSON |
