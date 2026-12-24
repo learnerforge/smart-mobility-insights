@@ -130,7 +130,7 @@ html[data-theme="dark"] #sidebar .btn-primary:hover { background:#cbd5e1; }
   background: var(--sm-surface); border: 1px solid var(--sm-line); border-radius: 0 0 10px 10px;
   box-shadow: var(--sm-shadow);
 }
-.suggestion-item { padding:10px 12px; color:var(--sm-ink); border-bottom:1px solid var(--sm-line); cursor:pointer; font-size:12px; line-height:1.4; }
+.suggestion-item { display:block; width:100%; border:0; text-align:left; background:transparent; padding:10px 12px; color:var(--sm-ink); border-bottom:1px solid var(--sm-line); cursor:pointer; font-size:12px; line-height:1.4; }
 .suggestion-item:hover, .suggestion-item:focus { background:var(--sm-accent-soft); outline:0; }
 .pin-status { display:none; margin:7px 0 0; color:#16845b; font-size:11px; font-weight:650; }
 .pin-active { border-color:#16845b !important; box-shadow:0 0 0 3px rgba(22,132,91,.13); }
