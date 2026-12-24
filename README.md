@@ -70,6 +70,11 @@ A Django-based smart mobility prototype for Indian route planning, indicative to
 - National Highway overlay — 62,030 highway segments rendered as orange GeoJSON (1,004 merged groups)
 - NH filter dropdown — search any highway by number, rendered as colored routes
 
+### Mobility Intelligence Dashboard
+- Six chart panels for FASTag demonstration volume, road length, accident indicators, collision categories, NETC uptime and long-run road-network records.
+- Year and state filters reuse the existing authenticated API endpoints.
+- Explicit sample-data notice and a direct link to the provenance register.
+
 ### Road Condition Reporting
 - Users report conditions (pothole, poor surface, accident, flooding, closed, etc.)
 - Auto-flagging at 3+ reports near the same location
@@ -120,7 +125,9 @@ The management commands currently load a mixture of bundled sample records, gene
 
 | Page | URL | Auth |
 |------|:---:|:----:|
+| Mobility Intelligence Dashboard | `/insights/` | Login |
 | Route Planner (Map) | `/` | Login |
+| Mobility Intelligence Dashboard | `/insights/` | Login |
 | Login | `/login/` | Anonymous |
 | Register | `/register/` | Anonymous |
 | Django Admin | `/admin/` | Staff |
@@ -182,6 +189,8 @@ smart-mobility-insights/
 │   ├── urls.py
 │   └── wsgi.py
 ├── insights/                      # Django app
+│   ├── templates/dashboard.html    # Mobility intelligence dashboard
+│   ├── test_reliability.py         # Route, ingestion and dashboard tests
 │   ├── models.py                  # 15 models
 │   ├── views.py                   # All views + 20 API endpoints
 │   ├── urls.py                    # URL routing (31 paths)
@@ -228,6 +237,8 @@ smart-mobility-insights/
 ---
 
 ## Quick Start
+
+The route planner is available at `/` and the authenticated mobility analytics workspace at `/insights/`. The latter deliberately labels sample and generated datasets; see [DATA_PROVENANCE.md](docs/DATA_PROVENANCE.md).
 
 ### 1. Prerequisites
 
