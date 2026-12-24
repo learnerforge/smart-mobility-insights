@@ -82,3 +82,45 @@ class RouteApiValidationTests(TestCase):
         self.assertEqual(trip.distance_km, 10.0)
         self.assertEqual(trip.route_geometry, geometry_b)
         self.assertEqual(CongestionLog.objects.count(), 0)
+
+
+class DatasetRefreshSafetyTests(TestCase):
+    def test_failed_fastag_refresh_preserves_existing_snapshot(self):
+        from io import StringIO
+        from unittest.mock import patch
+
+        from django.core.management import call_command
+
+        from .datasets.fastag import _generate_monthly_data
+        from .models import FASTagTransaction, TollPlaza
+
+        plaza = TollPlaza.objects.create(
+            plaza_id="KEEP001",
+            name="Existing Plaza",
+            state="Telangana",
+            latitude=17.4,
+            longitude=78.4,
+        )
+        FASTagTransaction.objects.create(
+            plaza=plaza,
+            fiscal_year="2024-25",
+            month="April",
+            vehicle_count=100,
+            amount_collected="5000.00",
+        )
+
+        with patch(
+            "insights.management.commands.seed_fastag.fastag.fetch_transactions_csv",
+            return_value=[],
+        ):
+            call_command("seed_fastag", "--force", stdout=StringIO())
+
+        self.assertTrue(TollPlaza.objects.filter(plaza_id="KEEP001").exists())
+        self.assertEqual(FASTagTransaction.objects.filter(plaza=plaza).count(), 1)
+
+    def test_synthetic_fastag_fixture_is_reproducible(self):
+        from .datasets.fastag import _generate_monthly_data
+
+        first = _generate_monthly_data("Example Plaza", 17.4, 78.4, "Telangana")
+        second = _generate_monthly_data("Example Plaza", 17.4, 78.4, "Telangana")
+        self.assertEqual(first, second)
