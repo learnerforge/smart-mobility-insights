@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Mobility Intelligence — Smart Mobility{% endblock %}
+{% block content %}
+<div class="dashboard-shell">
+    <div class="dashboard-heading">
+        <div>
+            <div class="dashboard-eyebrow">MOBILITY DATA WORKSPACE</div>
+            <h1>India mobility intelligence</h1>
+            <p>Explore transport indicators, network statistics and system performance.</p>
+        </div>
+        <div class="dashboard-filters">
+            <label for="dashboard-year">Year</label>
+            <select id="dashboard-year" class="form-select form-select-sm">
+                <option value="">All available years</option>
+                <option>2026</option><option>2025</option><option>2024</option><option>2023</option><option>2022</option><option>2021</option>
+            </select>
+            <label for="dashboard-state">State</label>
+            <select id="dashboard-state" class="form-select form-select-sm">
+                <option value="">All states</option>
+            </select>
+            <button type="button" class="btn btn-sm btn-primary" id="dashboard-refresh"><i class="bi bi-arrow-clockwise me-1"></i>Refresh</button>
+        </div>
+    </div>
+
+    <div class="dashboard-data-note" role="note">
+        <i class="bi bi-info-circle" aria-hidden="true"></i>
+        <span>Prototype data notice: several datasets are bundled samples or generated demonstrations, not verified live government feeds. Values are for interface and analysis workflow testing only. <a href="https://github.com/learnerforge/smart-mobility-insights/blob/docs/mobility-rd-audit-2026/docs/DATA_PROVENANCE.md" target="_blank" rel="noopener">Read data provenance</a>.</span>
+    </div>
+
+    <div class="dashboard-metrics" aria-live="polite">
+        <article class="dashboard-metric"><span>FASTag demo volume</span><strong id="metric-volume">—</strong><small>Vehicle transactions</small></article>
+        <article class="dashboard-metric"><span>Collected amount in sample</span><strong id="metric-amount">—</strong><small>Not an official revenue figure</small></article>
+        <article class="dashboard-metric"><span>Road network snapshot</span><strong id="metric-road">—</strong><small>Road length · km</small></article>
+        <article class="dashboard-metric"><span>Accident dataset total</span><strong id="metric-accidents">—</strong><small>Bundled sample records</small></article>
+    </div>
+
+    <div class="dashboard-grid">
+        <section class="dashboard-card">
+            <div class="dashboard-card-head"><div><h2>FASTag volume by state</h2><p>Aggregated from the locally seeded demonstration rows</p></div><span class="dashboard-tag">SAMPLE</span></div>
+            <div class="chart-frame"><canvas id="fastag-chart" role="img" aria-label="FASTag demonstration volume by state"></canvas></div>
+        </section>
+        <section class="dashboard-card">
+            <div class="dashboard-card-head"><div><h2>Road network by year</h2><p>Total and surfaced road length · kilometres</p></div><span class="dashboard-tag">SAMPLE</span></div>
+            <div class="chart-frame"><canvas id="roads-chart" role="img" aria-label="Road network length by year"></canvas></div>
+        </section>
+        <section class="dashboard-card">
+            <div class="dashboard-card-head"><div><h2>Accident dataset by state</h2><p>Reported values in the bundled dataset</p></div><span class="dashboard-tag">SAMPLE</span></div>
+            <div class="chart-frame"><canvas id="accidents-chart" role="img" aria-label="Accident dataset values by state"></canvas></div>
+        </section>
+        <section class="dashboard-card">
+            <div class="dashboard-card-head"><div><h2>Collision categories</h2><p>Accident and casualty totals by collision type</p></div><span class="dashboard-tag">SAMPLE</span></div>
+            <div class="chart-frame"><canvas id="collision-chart" role="img" aria-label="Collision categories"></canvas></div>
+        </section>
+        <section class="dashboard-card">
+            <div class="dashboard-card-head"><div><h2>NETC service uptime</h2><p>Monthly uptime values in the sample dataset</p></div><span class="dashboard-tag">SAMPLE</span></div>
+            <div class="chart-frame"><canvas id="netc-chart" role="img" aria-label="NETC sample uptime by period"></canvas></div>
+        </section>
+        <section class="dashboard-card">
+            <div class="dashboard-card-head"><div><h2>Long-run road network</h2><p>Economic Survey model records · kilometres</p></div><span class="dashboard-tag">SAMPLE</span></div>
+            <div class="chart-frame"><canvas id="economic-chart" role="img" aria-label="Long-run road network length"></canvas></div>
+        </section>
+    </div>
+    <p class="dashboard-status" id="dashboard-status" role="status" aria-live="polite">Loading mobility indicators…</p>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
+<script>
+(() => {
+    const $ = (id) => document.getElementById(id);
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    Chart.defaults.animation.duration = reducedMotion ? 0 : 220;
+    Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
+    Chart.defaults.color = getComputedStyle(document.documentElement).getPropertyValue('--sm-muted').trim() || '#687586';
+    const charts = {};
+    const number = (value) => Number(value || 0).toLocaleString('en-IN');
+    const currency = (value) => new Intl.NumberFormat('en-IN', {style:'currency',currency:'INR',maximumFractionDigits:0}).format(Number(value || 0));
+    const query = () => {
+        const p = new URLSearchParams();
+        if ($('dashboard-year').value) p.set('year', $('dashboard-year').value);
+        if ($('dashboard-state').value) p.set('state', $('dashboard-state').value);
+        return p.toString();
+    };
+    async function getJSON(url) {
+        const response = await fetch(url, {headers:{'Accept':'application/json'}});
+        if (!response.ok) throw new Error('Request failed: ' + response.status);
+        return response.json();
+    }
+    function draw(id, type, labels, datasets, options={}) {
+        const canvas = $(id);
+        if (!canvas) return;
+        const frame = canvas.parentElement;
+        frame.querySelector('.chart-empty')?.remove();
+        canvas.hidden = false;
+        if (charts[id]) charts[id].destroy();
+        charts[id] = new Chart(canvas, {
+            type, data:{labels,datasets},
+            options:{
+                responsive:true, maintainAspectRatio:false,
+                animation:{duration:reducedMotion ? 0 : 220},
+                plugins:{legend:{display:datasets.length > 1 || type === 'doughnut', position:'bottom'}},
+                scales:type === 'doughnut' ? {} : {
+                    x:{grid:{display:false},ticks:{maxRotation:0}},
+                    y:{beginAtZero:true,grid:{color:'rgba(120,130,145,.12)'}}
+                },
+                ...options
+            }
+        });
+    }
+    function empty(id, message) {
+        const canvas = $(id);
+        const frame = canvas?.parentElement;
+        if (!frame) return;
+        if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+        canvas.hidden = true;
+        let placeholder = frame.querySelector('.chart-empty');
+        if (!placeholder) {
+            placeholder = document.createElement('p');
+            placeholder.className = 'chart-empty';
+            frame.append(placeholder);
+        }
+        placeholder.textContent = message;
+    }
+    async function loadDashboard() {
+        $('dashboard-status').textContent = 'Refreshing indicators…';
+        const q = query();
+        const fastagQ = new URLSearchParams();
+        if ($('dashboard-year').value) fastagQ.set('year', $('dashboard-year').value);
+        if ($('dashboard-state').value) fastagQ.set('state', $('dashboard-state').value);
+        const suffix = (value) => value ? '?' + value : '';
+        const results = await Promise.allSettled([
+            getJSON('/api/fastag/stats/' + suffix(fastagQ.toString())),
+            getJSON('/api/road-statistics/' + suffix(q)),
+            getJSON('/api/road-accidents/stats/' + suffix(q)),
+            getJSON('/api/road-collisions/stats/' + suffix(q)),
+            getJSON('/api/netc/stats/'),
+            getJSON('/api/economic-survey/')
+        ]);
+        const [fastag, roads, accidents, collisions, netc, economic] = results.map(x => x.status === 'fulfilled' ? x.value : null);
+        let failures = results.filter(x => x.status === 'rejected').length;
+        if (fastag) {
+            $('metric-volume').textContent = number(fastag.total_volume);
+            $('metric-amount').textContent = currency(fastag.total_amount);
+            const states = fastag.state_breakdown || [];
+            if (!$('dashboard-state').options.length || $('dashboard-state').options.length === 1) {
+                states.forEach(row => {
+                    const option = document.createElement('option');
+                    option.value = row.plaza__state || '';
+                    option.textContent = row.plaza__state || 'Unknown';
+                    $('dashboard-state').append(option);
+                });
+            }
+            draw('fastag-chart','bar',states.slice(0,12).map(x=>x.plaza__state),[
+                {label:'Vehicle volume',data:states.slice(0,12).map(x=>x.volume),backgroundColor:'#5278d8',borderRadius:5}
+            ]);
+        } else { empty('fastag-chart','FASTag sample data unavailable.'); failures++; }
+        if (roads) {
+            const rows = roads.by_year || [];
+            $('metric-road').textContent = rows.length ? number(rows[0].total_km) : '—';
+            draw('roads-chart','line',rows.map(x=>x.year).reverse(),[
+                {label:'Total km',data:rows.map(x=>x.total_km).reverse(),borderColor:'#315fc8',backgroundColor:'rgba(49,95,200,.10)',fill:true,tension:.25},
+                {label:'Surfaced km',data:rows.map(x=>x.surfaced_km).reverse(),borderColor:'#159b78',tension:.25}
+            ]);
+        } else { empty('roads-chart','Road statistics unavailable.'); failures++; }
+        if (accidents) {
+            $('metric-accidents').textContent = number(accidents.total);
+            const rows = accidents.by_state || [];
+            draw('accidents-chart','bar',rows.slice(0,10).map(x=>x.state),[
+                {label:'Sample value',data:rows.slice(0,10).map(x=>x.total),backgroundColor:'#d58b45',borderRadius:5}
+            ],{indexAxis:'y'});
+        } else { empty('accidents-chart','Accident sample data unavailable.'); failures++; }
+        if (collisions) {
+            const rows = collisions.data || [];
+            draw('collision-chart','doughnut',rows.map(x=>x.collision_type),[
+                {label:'Accidents',data:rows.map(x=>x.accidents),backgroundColor:['#315fc8','#159b78','#d58b45','#a36ac7','#d35d6e','#7c8b9a']}
+            ]);
+        } else { empty('collision-chart','Collision sample data unavailable.'); failures++; }
+        if (netc) {
+            const rows = netc.uptime || [];
+            draw('netc-chart','line',rows.map(x=>x.period),[
+                {label:'Uptime %',data:rows.map(x=>x.uptime),borderColor:'#159b78',backgroundColor:'rgba(21,155,120,.10)',fill:true,tension:.25}
+            ],{scales:{y:{min:95,max:100,grid:{color:'rgba(120,130,145,.12)'}}}});
+        } else { empty('netc-chart','NETC sample data unavailable.'); failures++; }
+        if (economic) {
+            const rows = economic.filter(x=>x.total_road_km != null);
+            draw('economic-chart','line',rows.map(x=>x.year),[
+                {label:'Total road km',data:rows.map(x=>x.total_road_km),borderColor:'#8159b5',backgroundColor:'rgba(129,89,181,.10)',fill:true,tension:.2}
+            ]);
+        } else { empty('economic-chart','Economic Survey sample data unavailable.'); failures++; }
+        $('dashboard-status').textContent = failures ? 'Some indicators could not be loaded. Other panels may still be available.' : 'All available indicator endpoints responded. Dataset provenance remains subject to the notice above.';
+    }
+    $('dashboard-refresh').addEventListener('click', loadDashboard);
+    $('dashboard-year').addEventListener('change', loadDashboard);
+    $('dashboard-state').addEventListener('change', loadDashboard);
+    loadDashboard();
+})();
+</script>
+{% endblock %}

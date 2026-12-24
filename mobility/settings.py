@@ -2,6 +2,7 @@ import logging
 from pathlib import Path
 
 from decouple import Config, Csv, RepositoryEnv, config as decouple_config
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -17,6 +18,14 @@ SECRET_KEY = config(
 )
 
 DEBUG = config("DJANGO_DEBUG", default=False, cast=bool)
+
+if not DEBUG and SECRET_KEY in {
+    "django-insecure-change-me-in-production",
+    "generate-a-unique-random-key",
+}:
+    raise ImproperlyConfigured("Set a unique DJANGO_SECRET_KEY before running with DEBUG=False.")
+
+OPENWEATHER_API_KEY = config("OPENWEATHER_API_KEY", default="")
 
 ALLOWED_HOSTS = config(
     "DJANGO_ALLOWED_HOSTS",
@@ -41,6 +50,9 @@ if not DEBUG:
     SECURE_HSTS_SECONDS = 31536000
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_HSTS_PRELOAD = True
+
+LOG_DIR = BASE_DIR / "logs"
+LOG_DIR.mkdir(parents=True, exist_ok=True)
 
 LOGGING = {
     "version": 1,

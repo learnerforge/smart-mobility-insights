@@ -1,6 +1,8 @@
 # Smart Mobility Insights System
 
-A pan-India smart mobility platform integrating 11 government open datasets with an interactive route planner, FASTag volume-based toll estimation, traffic-aware routing, weather-aware ETA, road condition reporting. Covers 34+ cities across India with 83 demo routes, 271 congestion logs, and 50 seeded road conditions. Built with Django 5.2 + SQLite — no PostGIS required (geometries stored as JSONField, haversine for proximity).
+A Django-based smart mobility prototype for Indian route planning, indicative toll estimation, road-condition reporting and mobility data exploration. It combines external road-network routing, historical government datasets, seeded/demo records and heuristic traffic/weather adjustments. **Traffic output is not a live traffic feed, and FASTag-derived averages are not official current toll quotes.** Dataset counts describe the repository's seeded/imported snapshot and must not be interpreted as continuously synchronized live data.
+
+> **Research and engineering documentation:** see [the R&D dossier](docs/README.md), six technical research tracks, [static code review](docs/CODE_REVIEW.md) and [implementation roadmap](docs/ROADMAP.md). These documents propose future work; they do not imply that the recommendations have already been implemented.
 
 ---
 
@@ -68,6 +70,11 @@ A pan-India smart mobility platform integrating 11 government open datasets with
 - National Highway overlay — 62,030 highway segments rendered as orange GeoJSON (1,004 merged groups)
 - NH filter dropdown — search any highway by number, rendered as colored routes
 
+### Mobility Intelligence Dashboard
+- Six chart panels for FASTag demonstration volume, road length, accident indicators, collision categories, NETC uptime and long-run road-network records.
+- Year and state filters reuse the existing authenticated API endpoints.
+- Explicit sample-data notice and a direct link to the provenance register.
+
 ### Road Condition Reporting
 - Users report conditions (pothole, poor surface, accident, flooding, closed, etc.)
 - Auto-flagging at 3+ reports near the same location
@@ -79,21 +86,21 @@ A pan-India smart mobility platform integrating 11 government open datasets with
 
 ## 11 Integrated Government Datasets
 
-The system pulls data from 7 management commands, each loading real open government data:
+The management commands currently load a mixture of bundled sample records, generated demonstration values, and a third-party highway GeoJSON mirror. They are **not a verified live ingestion pipeline**. See [data provenance and limitations](docs/DATA_PROVENANCE.md) before using any values for research or operational decisions.
 
 | # | Dataset | Source | Records | Command |
 |---|---------|--------|--------:|:-------:|
-| 1 | **FASTag Transactions** | IHMCL (via OGD India) | 34,530 | `seed_fastag` |
-| 2 | **Toll Plazas** | IHMCL (via OGD India) | 3,453 | `seed_fastag` |
-| 3 | **National Highway Geospatial** | MORTH (GitHub) | 62,030 features (1,004 groups) | `seed_nh_highways` |
-| 4 | **Road Accidents (Violations)** | MORTH (via OGD) | 24 | `seed_road_accidents` |
-| 5 | **Road Accidents (Collision Type)** | MORTH (via OGD) | 15 | `seed_road_accidents` |
-| 6 | **Road Accidents (Road User)** | MORTH (via OGD) | 18 | `seed_road_accidents` |
-| 7 | **Road Statistics** | MORTH (via OGD) | 36 (3 yrs x 6 categories x 2 props) | `seed_road_statistics` |
-| 8 | **NETC Processing Rate** | NPCI (via OGD) | 15 | `seed_netc` |
-| 9 | **NETC Uptime** | NPCI (via OGD) | 12 | `seed_netc` |
-| 10 | **NETC Disputes** | NPCI (via OGD) | 10 | `seed_netc` |
-| 11 | **Economic Survey Tables** | MoSPI (historical) | 11 (1961–2024) | `seed_economic_survey` |
+| 1 | **FASTag Transactions** | Generated demonstration values; not a verified IHMCL extract | 34,530 | `seed_fastag` |
+| 2 | **Toll Plazas** | Bundled reference list; coordinates and official status require validation | 3,453 | `seed_fastag` |
+| 3 | **National Highway Geospatial** | Third-party GitHub GeoJSON mirror; not yet reconciled to an official MORTH release | 62,030 features (1,004 groups) | `seed_nh_highways` |
+| 4 | **Road Accidents (Violations)** | Bundled sample records; source extract not connected | 24 | `seed_road_accidents` |
+| 5 | **Road Accidents (Collision Type)** | Bundled sample records; source extract not connected | 15 | `seed_road_accidents` |
+| 6 | **Road Accidents (Road User)** | Bundled sample records; source extract not connected | 18 | `seed_road_accidents` |
+| 7 | **Road Statistics** | Bundled sample values; source extract not connected | 36 (3 yrs x 6 categories x 2 props) | `seed_road_statistics` |
+| 8 | **NETC Processing Rate** | Bundled sample values; source extract not connected | 15 | `seed_netc` |
+| 9 | **NETC Uptime** | Bundled sample values; source extract not connected | 12 | `seed_netc` |
+| 10 | **NETC Disputes** | Bundled sample values; source extract not connected | 10 | `seed_netc` |
+| 11 | **Economic Survey Tables** | Bundled sample records; official table references require verification | 11 (1961–2024) | `seed_economic_survey` |
 | — | **Demo Trips (India-wide)** | Generated | 83 (34 cities) | `seed_data` |
 | — | **Congestion Logs** | User-generated / Seed | 271 (20+ cities) | `seed_data` |
 | — | **Road Conditions** | User-generated / Seed | 50 (24+ cities) | `seed_data` |
@@ -108,7 +115,7 @@ The system pulls data from 7 management commands, each loading real open governm
 | Database | SQLite (geometries as JSONField + Python haversine for proximity) |
 | Frontend | Bootstrap 5, Leaflet.js, Chart.js |
 | External APIs | OSRM (routing), Nominatim (geocoding), OpenWeather (weather) |
-| Data Sources | IHMCL, MORTH, NPCI, MoSPI, Open Government Data India |
+| External integrations | OSRM, Nominatim, OpenWeather (optional); OGD CKAN helper is present but ingestion is not wired to source resources |
 
 ---
 
@@ -119,6 +126,7 @@ The system pulls data from 7 management commands, each loading real open governm
 | Page | URL | Auth |
 |------|:---:|:----:|
 | Route Planner (Map) | `/` | Login |
+| Mobility Intelligence Dashboard | `/insights/` | Login |
 | Login | `/login/` | Anonymous |
 | Register | `/register/` | Anonymous |
 | Django Admin | `/admin/` | Staff |
@@ -136,7 +144,7 @@ All require authentication unless noted.
 | `/api/road-conditions/` | GET | Login | Road conditions with optional lat/lng/radius filter |
 | `/api/road-conditions/report/` | POST | Login | Report a road condition (JSON body) |
 | `/api/road-conditions/<id>/resolve/` | POST | Staff | Resolve/verify a condition |
-| `/api/road-conditions/stats/` | GET | No Auth | Condition type/severity breakdown |
+| `/api/road-conditions/stats/` | GET | Staff | Condition type/severity breakdown |
 | `/api/fastag/stats/` | GET | Login | FASTag transaction volume & amount by state |
 | `/api/toll-plazas/` | GET | Login | All toll plazas with lat/lng for map overlay |
 | `/api/national-highways/` | GET | Login | All NH features merged by number, simplified GeoJSON |
@@ -180,6 +188,8 @@ smart-mobility-insights/
 │   ├── urls.py
 │   └── wsgi.py
 ├── insights/                      # Django app
+│   ├── templates/dashboard.html    # Mobility intelligence dashboard
+│   ├── test_reliability.py         # Route, ingestion and dashboard tests
 │   ├── models.py                  # 15 models
 │   ├── views.py                   # All views + 20 API endpoints
 │   ├── urls.py                    # URL routing (31 paths)
@@ -226,6 +236,8 @@ smart-mobility-insights/
 ---
 
 ## Quick Start
+
+The route planner is available at `/` and the authenticated mobility analytics workspace at `/insights/`. The latter deliberately labels sample and generated datasets; see [DATA_PROVENANCE.md](docs/DATA_PROVENANCE.md).
 
 ### 1. Prerequisites
 

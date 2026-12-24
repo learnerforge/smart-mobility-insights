@@ -13,11 +13,6 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **options):
-        if options["force"]:
-            self.stdout.write("Clearing existing FASTag data...")
-            FASTagTransaction.objects.all().delete()
-            TollPlaza.objects.all().delete()
-
         if FASTagTransaction.objects.exists() and not options["force"]:
             self.stdout.write("FASTag data exists. Use --force to re-import.")
             return
@@ -29,8 +24,17 @@ class Command(BaseCommand):
             return
 
         parsed = fastag.parse_transactions(rows)
-        self.stdout.write(f"Parsed {len(parsed)} transaction records")
+        if not parsed:
+            self.stdout.write(self.style.ERROR("No valid records parsed; existing data was left unchanged."))
+            return
 
+        # Replace only after a non-empty source payload has been fetched and parsed.
+        if options["force"]:
+            self.stdout.write("Replacing existing FASTag data...")
+            FASTagTransaction.objects.all().delete()
+            TollPlaza.objects.all().delete()
+
+        self.stdout.write(f"Parsed {len(parsed)} transaction records")
         plazas = {}
         created_count = 0
         for rec in parsed:

@@ -1,3 +1,4 @@
+import hashlib
 import logging
 
 logger = logging.getLogger(__name__)
@@ -3474,7 +3475,8 @@ MONTHS = [
 
 def _generate_monthly_data(plaza_name, lat, lng, state):
     """Deterministic variance per plaza using hash of name."""
-    h = hash(plaza_name + state) & 0x7FFFFFFF
+    digest = hashlib.sha256(f"{plaza_name}|{state}".encode("utf-8")).digest()
+    h = int.from_bytes(digest[:4], "big")
     r_v = (h % 200) / 100.0
     r_a = ((h * 31 + 17) % 200) / 100.0
     base_vehicles = int(500000 * (0.3 + r_v * 0.8))

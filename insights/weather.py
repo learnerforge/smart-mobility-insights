@@ -1,12 +1,12 @@
 import logging
-import os
 from datetime import datetime, timedelta
 
 import requests
+from django.conf import settings
 
 logger = logging.getLogger(__name__)
 
-API_KEY = os.environ.get("OPENWEATHER_API_KEY", "")
+API_KEY = settings.OPENWEATHER_API_KEY
 CACHE_TTL = timedelta(minutes=30)
 _cache = {}
 
@@ -62,8 +62,11 @@ def get_weather(lat, lng):
     if not API_KEY:
         return None, None
     try:
-        url = f"https://api.openweathermap.org/data/2.5/weather?lat={lat}&lon={lng}&appid={API_KEY}"
-        resp = requests.get(url, timeout=5)
+        resp = requests.get(
+            "https://api.openweathermap.org/data/2.5/weather",
+            params={"lat": lat, "lon": lng, "appid": API_KEY},
+            timeout=5,
+        )
         resp.raise_for_status()
         body = resp.json()
         cond_id = body["weather"][0]["id"]

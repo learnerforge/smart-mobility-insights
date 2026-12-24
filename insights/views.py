@@ -1,5 +1,6 @@
 import json
 import logging
+import math
 import time
 from datetime import datetime, timedelta
 
@@ -11,6 +12,7 @@ from django.db.models import Avg, Count, Sum
 from django.db.utils import IntegrityError
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
+from django.utils import timezone
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_http_methods, require_POST
 
@@ -111,11 +113,16 @@ def logout_view(request):
 def map_view(request):
     return render(request, "index.html")
 
+
+@login_required
+def dashboard_view(request):
+    return render(request, "dashboard.html")
+
 @login_required
 def api_geocode(request):
-    q = request.GET.get("q", "")
-    if not q:
-        return JsonResponse({"error": "Missing query"}, status=400)
+    q = request.GET.get("q", "").strip()
+    if len(q) < 2 or len(q) > 200:
+        return JsonResponse({"error": "Search query must contain 2 to 200 characters."}, status=400)
     try:
         results = geocode(q)
         data = [
@@ -123,26 +130,55 @@ def api_geocode(request):
             for r in results
         ]
         return JsonResponse(data, safe=False)
-    except Exception as e:
-        logger.exception("Geocode failed for query: %s", q)
-        return JsonResponse({"error": str(e)}, status=500)
+    except Exception:
+        logger.exception("Geocode provider request failed")
+        return JsonResponse({"error": "Geocoding is temporarily unavailable. Please try again."}, status=502)
 
 
 @login_required
 @require_POST
 def api_route(request):
     try:
-        body = json.loads(request.body)
-        origin_lat = body["origin_lat"]
-        origin_lng = body["origin_lng"]
-        dest_lat = body["dest_lat"]
-        dest_lng = body["dest_lng"]
-        origin_name = body.get("origin_name", "")
-        dest_name = body.get("dest_name", "")
-        vehicle = body.get("vehicle", "car")
+        try:
+            body = json.loads(request.body)
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            return JsonResponse({"error": "Request body must be valid JSON."}, status=400)
+        if not isinstance(body, dict):
+            return JsonResponse({"error": "Request body must be a JSON object."}, status=400)
+
+        try:
+            origin_lat = float(body["origin_lat"])
+            origin_lng = float(body["origin_lng"])
+            dest_lat = float(body["dest_lat"])
+            dest_lng = float(body["dest_lng"])
+        except (KeyError, TypeError, ValueError):
+            return JsonResponse({"error": "Valid origin and destination coordinates are required."}, status=400)
+
+        coordinates = (origin_lat, origin_lng, dest_lat, dest_lng)
+        if not all(math.isfinite(value) for value in coordinates):
+            return JsonResponse({"error": "Coordinates must be finite numbers."}, status=400)
+        if not (-90 <= origin_lat <= 90 and -90 <= dest_lat <= 90):
+            return JsonResponse({"error": "Latitude must be between -90 and 90."}, status=400)
+        if not (-180 <= origin_lng <= 180 and -180 <= dest_lng <= 180):
+            return JsonResponse({"error": "Longitude must be between -180 and 180."}, status=400)
+
+        origin_name = str(body.get("origin_name", "")).strip()[:255]
+        dest_name = str(body.get("dest_name", "")).strip()[:255]
+        vehicle = str(body.get("vehicle", "car")).lower()
+        allowed_vehicles = {choice[0] for choice in Trip.VEHICLE_CHOICES}
+        if vehicle not in allowed_vehicles:
+            return JsonResponse({"error": "Unsupported vehicle type."}, status=400)
 
         osrm_data = get_routes(origin_lat, origin_lng, dest_lat, dest_lng)
-        congestion_logs = list(CongestionLog.objects.all().values("location_name", "lat", "lng"))
+        if osrm_data.get("code") != "Ok" or not osrm_data.get("routes"):
+            return JsonResponse({"error": "No drivable route was returned for these locations."}, status=422)
+        # Ignore stale observations; route searches themselves are never recorded as traffic.
+        recent_cutoff = timezone.now() - timedelta(hours=2)
+        congestion_logs = list(
+            CongestionLog.objects.filter(created_at__gte=recent_cutoff).values(
+                "location_name", "lat", "lng", "level", "created_at"
+            )
+        )
         traffic = get_traffic_info(
             origin_name, dest_name, congestion_logs,
             origin_lat=origin_lat, origin_lng=origin_lng,
@@ -218,7 +254,8 @@ def api_route(request):
                     r["tags"].append("Best")
 
         if routes:
-            r = routes[0]
+            # Persist the route actually recommended by the comparison score.
+            r = next((candidate for candidate in routes if candidate["recommended"]), routes[0])
             trip = Trip.objects.create(
                 user=request.user,
                 origin_name=origin_name,
@@ -247,29 +284,22 @@ def api_route(request):
                     pricing_model=r["pricing_model"],
                 )
 
-            for name, lat, lng in [(origin_name, origin_lat, origin_lng), (dest_name, dest_lat, dest_lng)]:
-                existing = CongestionLog.objects.filter(
-                    location_name=name, lat=lat, lng=lng,
-                ).first()
-                if not existing:
-                    CongestionLog.objects.create(
-                        location_name=name,
-                        lat=lat,
-                        lng=lng,
-                        level=traffic["factor"],
-                        source="query",
-                    )
-
         return JsonResponse({"routes": routes, "traffic": traffic})
-    except Exception as e:
-        logger.exception("Route planning failed for user %s", request.user.username)
-        return JsonResponse({"error": str(e)}, status=500)
+    except Exception:
+        logger.exception("Route planning failed for user %s", request.user.pk)
+        return JsonResponse({"error": "Route planning is temporarily unavailable. Please try again."}, status=502)
 
 
 @login_required
 def api_trips(request):
-    page = max(int(request.GET.get("page", 1)), 1)
-    per_page = min(int(request.GET.get("per_page", 100)), 500)
+    try:
+        page = int(request.GET.get("page", 1))
+        per_page = int(request.GET.get("per_page", 100))
+    except (TypeError, ValueError):
+        return JsonResponse({"error": "Page and per_page must be integers."}, status=400)
+    if page < 1 or per_page < 1:
+        return JsonResponse({"error": "Page and per_page must be positive integers."}, status=400)
+    per_page = min(per_page, 100)
     offset = (page - 1) * per_page
     trips = Trip.objects.filter(user=request.user).values(
         "id", "origin_name", "dest_name", "distance_km", "toll_amount",
@@ -319,16 +349,22 @@ def api_road_conditions(request):
     lat = request.GET.get("lat")
     lng = request.GET.get("lng")
     radius = request.GET.get("radius")
-    if lat and lng and radius:
+    if any(value is not None for value in (lat, lng, radius)):
         try:
+            if not all(value is not None for value in (lat, lng, radius)):
+                raise ValueError
             clat, clng, r = float(lat), float(lng), float(radius)
-            ids = []
-            for rc in qs:
-                if _haversine(clat, clng, rc.lat, rc.lng) <= r:
-                    ids.append(rc.id)
-            qs = qs.filter(id__in=ids)
-        except ValueError:
-            pass
+            if not all(math.isfinite(value) for value in (clat, clng, r)):
+                raise ValueError
+            if not -90 <= clat <= 90 or not -180 <= clng <= 180 or not 0 < r <= 50:
+                raise ValueError
+        except (TypeError, ValueError):
+            return JsonResponse({"error": "Provide valid coordinates and a radius between 0 and 50 km."}, status=400)
+        ids = []
+        for rc in qs:
+            if _haversine(clat, clng, rc.lat, rc.lng) <= r * 1000:
+                ids.append(rc.id)
+        qs = qs.filter(id__in=ids)
     data = list(qs.values(
         "id", "road_name", "lat", "lng", "condition_type", "severity",
         "description", "report_count", "status", "created_at",
@@ -341,13 +377,41 @@ def api_road_conditions(request):
 def api_report_road_condition(request):
     try:
         body = json.loads(request.body)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse({"error": "Request body must be valid JSON."}, status=400)
+    if not isinstance(body, dict):
+        return JsonResponse({"error": "Request body must be a JSON object."}, status=400)
+
+    road_name = str(body.get("road_name", "")).strip()
+    condition_type = str(body.get("condition_type", "")).strip()
+    severity = str(body.get("severity", "medium")).strip()
+    description = str(body.get("description", "")).strip()
+    try:
+        latitude, longitude = float(body["lat"]), float(body["lng"])
+        if not math.isfinite(latitude) or not math.isfinite(longitude):
+            raise ValueError
+        if not -90 <= latitude <= 90 or not -180 <= longitude <= 180:
+            raise ValueError
+    except (KeyError, TypeError, ValueError):
+        return JsonResponse({"error": "Valid latitude and longitude are required."}, status=400)
+
+    valid_types = {choice[0] for choice in RoadCondition.CONDITION_CHOICES}
+    valid_severities = {choice[0] for choice in RoadCondition.SEVERITY_CHOICES}
+    if not road_name or len(road_name) > 255:
+        return JsonResponse({"error": "Road name is required and must be at most 255 characters."}, status=400)
+    if condition_type not in valid_types or severity not in valid_severities:
+        return JsonResponse({"error": "Unsupported condition type or severity."}, status=400)
+    if len(description) > 2000:
+        return JsonResponse({"error": "Description must be at most 2000 characters."}, status=400)
+
+    try:
         rc, created = report_condition(
-            road_name=body["road_name"],
-            lat=float(body["lat"]),
-            lng=float(body["lng"]),
-            condition_type=body["condition_type"],
-            severity=body.get("severity", "medium"),
-            description=body.get("description", ""),
+            road_name=road_name,
+            lat=latitude,
+            lng=longitude,
+            condition_type=condition_type,
+            severity=severity,
+            description=description,
             user=request.user,
         )
         return JsonResponse({
@@ -356,9 +420,9 @@ def api_report_road_condition(request):
             "report_count": rc.report_count,
             "created": created,
         })
-    except Exception as e:
-        logger.exception("Road condition report failed for user %s", request.user.username)
-        return JsonResponse({"error": str(e)}, status=500)
+    except Exception:
+        logger.exception("Road condition report failed for user %s", request.user.pk)
+        return JsonResponse({"error": "Unable to save this road-condition report."}, status=500)
 
 
 @staff_member_required
@@ -398,15 +462,24 @@ def api_road_condition_stats(request):
 def api_reverse_geocode(request):
     lat = request.GET.get("lat")
     lng = request.GET.get("lng")
-    if not lat or not lng:
+    if lat is None or lng is None:
         return JsonResponse({"error": "Missing lat/lng"}, status=400)
     try:
+        latitude, longitude = float(lat), float(lng)
+        if not math.isfinite(latitude) or not math.isfinite(longitude):
+            raise ValueError
+        if not -90 <= latitude <= 90 or not -180 <= longitude <= 180:
+            raise ValueError
+    except (TypeError, ValueError):
+        return JsonResponse({"error": "Latitude or longitude is outside its valid range."}, status=400)
+    try:
         from .routing import reverse_geocode
-        result = reverse_geocode(float(lat), float(lng))
-        display_name = result.get("display_name", f"{lat}, {lng}")
+        result = reverse_geocode(latitude, longitude)
+        display_name = result.get("display_name", f"{latitude}, {longitude}")
         return JsonResponse({"display_name": display_name})
-    except Exception as e:
-        return JsonResponse({"error": str(e)}, status=500)
+    except Exception:
+        logger.exception("Reverse-geocode provider request failed")
+        return JsonResponse({"error": "Reverse geocoding is temporarily unavailable. Please try again."}, status=502)
 
 
 def health_check(request):
@@ -416,11 +489,14 @@ def health_check(request):
 @login_required
 def api_fastag_stats(request):
     from .models import FASTagTransaction
-    year = request.GET.get("year")
+    year = request.GET.get("year", "").strip()
     state = request.GET.get("state")
     qs = FASTagTransaction.objects.select_related("plaza")
     if year:
-        qs = qs.filter(fiscal_year=year)
+        if len(year) == 4 and year.isdigit():
+            qs = qs.filter(fiscal_year__startswith=year)
+        else:
+            qs = qs.filter(fiscal_year=year)
     if state:
         qs = qs.filter(plaza__state=state)
     total_volume = qs.aggregate(Sum("vehicle_count"))["vehicle_count__sum"] or 0
