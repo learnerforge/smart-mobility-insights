@@ -135,6 +135,23 @@
 <script>
 const CSRF_TOKEN = "{{ csrf_token }}";
 
+function escapeHTML(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+}
+
+function showToast(message, kind = "info") {
+    const region = document.getElementById('toast-region');
+    const toast = document.createElement('div');
+    toast.className = 'alert shadow-sm mb-2 ' + (kind === 'error' ? 'alert-danger' : kind === 'success' ? 'alert-success' : 'alert-light');
+    toast.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+    toast.style.maxWidth = 'min(360px, calc(100vw - 32px))';
+    toast.style.borderRadius = '12px';
+    toast.style.fontSize = '13px';
+    toast.textContent = message;
+    region.appendChild(toast);
+    window.setTimeout(() => toast.remove(), 4200);
+}
+
 const map = L.map('map').setView([20.5937, 78.9629], 5);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '&copy; OpenStreetMap contributors', maxZoom: 19
@@ -151,6 +168,28 @@ let pinMode = null;
 let pinPreviewMarker = null;
 let isLoading = false;
 
+document.getElementById('sidebar-toggle-btn').addEventListener('click', function() {
+    const layout = document.getElementById('planner-layout');
+    const collapsed = layout.classList.toggle('sidebar-collapsed');
+    this.setAttribute('aria-label', collapsed ? 'Show route planner' : 'Hide route planner');
+    window.setTimeout(() => map.invalidateSize({ pan: false }), 220);
+});
+document.getElementById('map-home-btn').addEventListener('click', () => {
+    map.setView([20.5937, 78.9629], 5);
+});
+document.getElementById('map-locate-btn').addEventListener('click', function() {
+    if (!navigator.geolocation) { showToast('Location is not available in this browser.', 'error'); return; }
+    this.disabled = true;
+    navigator.geolocation.getCurrentPosition(position => {
+        const point = [position.coords.latitude, position.coords.longitude];
+        map.setView(point, 13);
+        L.circleMarker(point, { radius: 8, color: '#2457d6', fillColor: '#2457d6', fillOpacity: .8, weight: 3 }).addTo(map).bindPopup('Your current location').openPopup();
+        this.disabled = false;
+    }, () => {
+        showToast('Could not access your location. Check browser permission settings.', 'error');
+        this.disabled = false;
+    }, { enableHighAccuracy: false, timeout: 9000, maximumAge: 60000 });
+});
 function setLoading(btn, loading) {
     isLoading = loading;
     const spinner = btn.querySelector('.spinner');
