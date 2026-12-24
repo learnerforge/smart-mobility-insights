@@ -113,6 +113,11 @@ def logout_view(request):
 def map_view(request):
     return render(request, "index.html")
 
+
+@login_required
+def dashboard_view(request):
+    return render(request, "dashboard.html")
+
 @login_required
 def api_geocode(request):
     q = request.GET.get("q", "").strip()
