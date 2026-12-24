@@ -427,7 +427,7 @@ document.getElementById('load-trips-btn').addEventListener('click', async functi
             const meta = document.createElement('p'); meta.className = 'small text-secondary mb-0';
             const date = trip.created_at ? new Date(trip.created_at).toLocaleDateString() : 'Saved journey';
             const distance = Number(trip.distance_km); const toll = Number(trip.toll_amount);
-            meta.textContent = date + ' · ' + (Number.isFinite(distance) ? distance.toFixed(1) + ' km' : 'Distance unavailable') + ' · ' + (Number.isFinite(toll) ? '₹' + toll.toFixed(0) : 'Toll unavailable');
+            meta.textContent = date + ' · ' + (trip.distance_km !== null && trip.distance_km !== undefined && Number.isFinite(distance) ? distance.toFixed(1) + ' km' : 'Distance unavailable') + ' · ' + (trip.toll_amount !== null && trip.toll_amount !== undefined && Number.isFinite(toll) ? '₹' + toll.toFixed(0) : 'Toll unavailable');
             item.append(title, meta); list.appendChild(item);
         });
     } catch (error) {
