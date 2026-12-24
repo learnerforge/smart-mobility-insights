@@ -315,26 +315,41 @@ map.on('mousemove', function(e) {
     }
 });
 
+const suggestionRequests = { 'origin-suggestions': 0, 'dest-suggestions': 0 };
+const suggestionTimers = {};
 function getSuggestions(input, target) {
     const val = input.value.trim();
-    if (val.length < 3) { document.getElementById(target).innerHTML = ''; return; }
-    fetch(`/api/geocode/?q=${encodeURIComponent(val)}`)
-        .then(r => r.json())
-        .then(data => {
-            const box = document.getElementById(target);
-            if (!Array.isArray(data)) { box.innerHTML = ''; return; }
-            box.innerHTML = data.map(p =>
-                `<div class="suggestion-item" data-lat="${p.lat}" data-lng="${p.lng}" data-name="${p.display_name}">${p.display_name}</div>`
-            ).join('');
-            box.querySelectorAll('.suggestion-item').forEach(el => {
-                el.addEventListener('click', () => {
+    const box = document.getElementById(target);
+    window.clearTimeout(suggestionTimers[target]);
+    if (val.length < 3) { suggestionRequests[target]++; box.replaceChildren(); return; }
+    suggestionTimers[target] = window.setTimeout(async () => {
+        const requestId = ++suggestionRequests[target];
+        try {
+            const response = await fetch('/api/geocode/?q=' + encodeURIComponent(val));
+            if (!response.ok) throw new Error('Location search unavailable');
+            const data = await response.json();
+            if (requestId !== suggestionRequests[target] || input.value.trim() !== val) return;
+            box.replaceChildren();
+            if (!Array.isArray(data)) return;
+            data.slice(0, 6).forEach(place => {
+                const item = document.createElement('button');
+                item.type = 'button';
+                item.className = 'suggestion-item w-100 text-start';
+                item.textContent = place.display_name || 'Unnamed location';
+                item.dataset.lat = place.lat;
+                item.dataset.lng = place.lng;
+                item.dataset.name = place.display_name || '';
+                item.addEventListener('click', () => {
                     const field = target === 'origin-suggestions' ? 'origin' : 'dest';
-                    setLocation(field, el.dataset.lat, el.dataset.lng, el.dataset.name);
+                    setLocation(field, item.dataset.lat, item.dataset.lng, item.dataset.name);
                 });
+                box.appendChild(item);
             });
-        }).catch(() => {});
+        } catch (error) {
+            if (requestId === suggestionRequests[target]) box.replaceChildren();
+        }
+    }, 260);
 }
-
 document.getElementById('origin-input').addEventListener('input', function() {
     getSuggestions(this, 'origin-suggestions');
 });
