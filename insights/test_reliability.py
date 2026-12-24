@@ -1,0 +1,84 @@
+import json
+from unittest.mock import patch
+
+from django.contrib.auth.models import User
+from django.test import TestCase
+
+from .models import CongestionLog, Trip
+
+
+class RouteApiValidationTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="route-user", password="test-password-123")
+        self.client.force_login(self.user)
+
+    def test_rejects_non_finite_coordinates_before_calling_router(self):
+        with patch("insights.views.get_routes") as router:
+            response = self.client.post(
+                "/api/route/",
+                data=json.dumps({
+                    "origin_lat": float("nan"),
+                    "origin_lng": 78.4,
+                    "dest_lat": 17.5,
+                    "dest_lng": 78.5,
+                }),
+                content_type="application/json",
+            )
+        self.assertEqual(response.status_code, 400)
+        router.assert_not_called()
+
+    def test_rejects_out_of_range_coordinates(self):
+        response = self.client.post(
+            "/api/route/",
+            data=json.dumps({
+                "origin_lat": 91,
+                "origin_lng": 78.4,
+                "dest_lat": 17.5,
+                "dest_lng": 78.5,
+            }),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 400)
+
+    @patch("insights.views.get_vehicle_multiplier", return_value=1.0)
+    @patch("insights.views.get_road_condition_factor", return_value=0.0)
+    @patch("insights.views.get_traffic_info", return_value={"factor": 1.0, "level": "light"})
+    @patch("insights.views.compute_fastag_toll", side_effect=[
+        (180.0, "fastag", []),
+        (120.0, "fastag", []),
+    ])
+    @patch("insights.views.get_routes")
+    def test_persists_recommended_alternative_without_creating_fake_observations(
+        self, router, toll, traffic, road_factor, multiplier
+    ):
+        geometry_a = {"type": "LineString", "coordinates": [[78.0, 17.0], [78.1, 17.1]]}
+        geometry_b = {"type": "LineString", "coordinates": [[78.0, 17.0], [78.2, 17.2]]}
+        router.return_value = {
+            "code": "Ok",
+            "routes": [
+                {"legs": [{"distance": 15000, "duration": 1200}], "geometry": geometry_a},
+                {"legs": [{"distance": 10000, "duration": 600}], "geometry": geometry_b},
+            ],
+        }
+
+        response = self.client.post(
+            "/api/route/",
+            data=json.dumps({
+                "origin_lat": 17.0,
+                "origin_lng": 78.0,
+                "dest_lat": 17.2,
+                "dest_lng": 78.2,
+                "origin_name": "Origin",
+                "dest_name": "Destination",
+                "vehicle": "car",
+            }),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertTrue(payload["routes"][1]["recommended"])
+        trip = Trip.objects.get(user=self.user)
+        self.assertEqual(trip.distance_km, 10.0)
+        self.assertEqual(trip.route_geometry, geometry_b)
+        self.assertEqual(CongestionLog.objects.count(), 0)
