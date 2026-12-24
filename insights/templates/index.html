@@ -68,6 +68,13 @@
             </select>
         </div>
 
+<section class="trip-history mt-4" aria-labelledby="trip-history-heading">
+  <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+    <div><div class="section-label mb-0">Your activity</div><h2 id="trip-history-heading" class="h6 fw-bold mb-0 mt-1">Recent journeys</h2></div>
+    <button type="button" id="load-trips-btn" class="btn btn-sm btn-outline-secondary">Show history</button>
+  </div>
+  <div id="trip-history-list" hidden aria-live="polite"><p class="small text-secondary mb-0">Your saved journeys will appear here.</p></div>
+</section>
         <div id="results" style="display:none;">
             <div class="section-label border-bottom pb-2 mb-3"><i class="bi bi-routes me-1"></i>Route Options</div>
             <div id="routes-container"></div>
@@ -391,6 +398,35 @@ document.getElementById('clear-btn').addEventListener('click', function() {
     markers = [];
 });
 
+document.getElementById('load-trips-btn').addEventListener('click', async function() {
+    const list = document.getElementById('trip-history-list');
+    const isOpen = !list.hidden;
+    list.hidden = isOpen;
+    this.textContent = isOpen ? 'Show history' : 'Refresh history';
+    if (isOpen) return;
+    list.replaceChildren();
+    const loading = document.createElement('p'); loading.className = 'small text-secondary'; loading.textContent = 'Loading your journeys…'; list.appendChild(loading);
+    try {
+        const response = await fetch('/api/trips/?page=1&per_page=5');
+        if (!response.ok) throw new Error('History is unavailable');
+        const payload = await response.json();
+        list.replaceChildren();
+        if (!payload.data || payload.data.length === 0) {
+            const empty = document.createElement('p'); empty.className = 'small text-secondary'; empty.textContent = 'No saved journeys yet. Plan a route to start your history.'; list.appendChild(empty); return;
+        }
+        payload.data.forEach(trip => {
+            const item = document.createElement('article'); item.className = 'trip-history-item';
+            const title = document.createElement('strong'); title.textContent = (trip.origin_name || 'Origin') + ' → ' + (trip.dest_name || 'Destination');
+            const meta = document.createElement('p'); meta.className = 'small text-secondary mb-0';
+            const date = trip.created_at ? new Date(trip.created_at).toLocaleDateString() : 'Saved journey';
+            const distance = Number(trip.distance_km); const toll = Number(trip.toll_amount);
+            meta.textContent = date + ' · ' + (Number.isFinite(distance) ? distance.toFixed(1) + ' km' : 'Distance unavailable') + ' · ' + (Number.isFinite(toll) ? '₹' + toll.toFixed(0) : 'Toll unavailable');
+            item.append(title, meta); list.appendChild(item);
+        });
+    } catch (error) {
+        list.replaceChildren(); const message = document.createElement('p'); message.className = 'small text-danger'; message.textContent = error.message; list.appendChild(message);
+    }
+});
 document.getElementById('find-route-btn').addEventListener('click', findRoute);
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.ctrlKey && !isLoading) { e.preventDefault(); findRoute(); } });
 
