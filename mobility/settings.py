@@ -19,7 +19,10 @@ SECRET_KEY = config(
 
 DEBUG = config("DJANGO_DEBUG", default=False, cast=bool)
 
-if not DEBUG and SECRET_KEY == "django-insecure-change-me-in-production":
+if not DEBUG and SECRET_KEY in {
+    "django-insecure-change-me-in-production",
+    "generate-a-unique-random-key",
+}:
     raise ImproperlyConfigured("Set a unique DJANGO_SECRET_KEY before running with DEBUG=False.")
 
 OPENWEATHER_API_KEY = config("OPENWEATHER_API_KEY", default="")
