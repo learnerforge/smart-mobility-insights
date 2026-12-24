@@ -1,6 +1,8 @@
 # Smart Mobility Insights System
 
-A pan-India smart mobility platform integrating 11 government open datasets with an interactive route planner, FASTag volume-based toll estimation, traffic-aware routing, weather-aware ETA, road condition reporting. Covers 34+ cities across India with 83 demo routes, 271 congestion logs, and 50 seeded road conditions. Built with Django 5.2 + SQLite — no PostGIS required (geometries stored as JSONField, haversine for proximity).
+A Django-based smart mobility prototype for Indian route planning, indicative toll estimation, road-condition reporting and mobility data exploration. It combines external road-network routing, historical government datasets, seeded/demo records and heuristic traffic/weather adjustments. **Traffic output is not a live traffic feed, and FASTag-derived averages are not official current toll quotes.** Dataset counts describe the repository's seeded/imported snapshot and must not be interpreted as continuously synchronized live data.
+
+> **Research and engineering documentation:** see [the R&D dossier](docs/README.md), six technical research tracks, [static code review](docs/CODE_REVIEW.md) and [implementation roadmap](docs/ROADMAP.md). These documents propose future work; they do not imply that the recommendations have already been implemented.
 
 ---
 
