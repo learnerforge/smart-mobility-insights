@@ -210,3 +210,28 @@ class ReadApiParameterValidationTests(TestCase):
         response = self.client.get("/api/road-conditions/?lat=17.4&lng=78.4&radius=5")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.json()), 1)
+
+
+class FastagFiscalYearFilterTests(TestCase):
+    def test_calendar_year_filter_matches_fiscal_year_prefix(self):
+        from .models import FASTagTransaction, TollPlaza
+
+        user = User.objects.create_user(username="fastag-filter-user", password="test-password-123")
+        self.client.force_login(user)
+        plaza = TollPlaza.objects.create(
+            plaza_id="FY2024-01",
+            name="Fiscal Year Test Plaza",
+            state="Telangana",
+            latitude=17.4,
+            longitude=78.4,
+        )
+        FASTagTransaction.objects.create(
+            plaza=plaza,
+            fiscal_year="2024-25",
+            month="April",
+            vehicle_count=123,
+            amount_collected="4567.00",
+        )
+        response = self.client.get("/api/fastag/stats/?year=2024")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["total_volume"], 123)
