@@ -4,74 +4,21 @@
 {% block extra_head %}
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
-<style>
-html, body, #map { height: 100%; margin: 0; }
-.navbar { position: relative; z-index: 1000; }
 
-#sidebar {
-    position: absolute; top: 59px; left: 0; width: 380px; height: calc(100% - 59px);
-    background: #f8f9fa; z-index: 500; overflow-y: auto; padding: 0;
-    box-shadow: 2px 0 12px rgba(0,0,0,0.08);
-}
-#sidebar::-webkit-scrollbar { width: 5px; }
-#sidebar::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
-.sidebar-inner { padding: 16px; }
-#map { margin-left: 380px; height: calc(100vh - 59px); }
-
-.input-group-sm .pin-btn { border-top-left-radius: 0; border-bottom-left-radius: 0; }
-.pin-active { border-color: #198754 !important; box-shadow: 0 0 0 3px rgba(25,135,84,0.2); }
-.pin-status { font-size: 11px; color: #198754; font-weight: 600; display: none; margin-top: 2px; padding-left: 2px; }
-.pin-cursor { cursor: crosshair !important; }
-.spinner { display: none; width: 1rem; height: 1rem; border: 2px solid #f3f3f3; border-top: 2px solid #3498f3; border-radius: 50%; animation: spin 0.8s linear infinite; margin-left: 8px; vertical-align: middle; }
-@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-
-.suggestions-box { position: absolute; z-index: 1000; background: white; border: 1px solid #dee2e6; border-radius: 0 0 8px 8px; max-height: 200px; overflow-y: auto; width: calc(100% - 16px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
-.suggestion-item { padding: 8px 12px; cursor: pointer; font-size: 13px; border-bottom: 1px solid #f0f0f0; transition: background 0.15s; }
-.suggestion-item:hover { background: #e9ecef; }
-#origin-suggestions, #dest-suggestions { position: relative; }
-
-.section-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: #6c757d; margin-bottom: 6px; }
-.toggle-btn-group { display: flex; gap: 6px; flex-wrap: wrap; }
-.toggle-btn-group .btn { font-size: 12px; padding: 4px 10px; border-radius: 6px; }
-
-.route-card {
-    background: white; border: 1px solid #e9ecef; border-radius: 10px; padding: 14px; margin-bottom: 6px;
-    cursor: pointer; transition: all 0.2s; animation: cardIn 0.3s ease-out both;
-}
-@keyframes cardIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
-.route-card:hover { border-color: #0d6efd; box-shadow: 0 2px 8px rgba(13,110,253,0.12); transform: translateX(2px); }
-.route-card.recommended { border-color: #198754; background: #f0fff4; border-left: 3px solid #198754; }
-.route-card .label { font-size: 11px; color: #6c757d; }
-.route-card .value { font-size: 15px; font-weight: 600; }
-.traffic-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; }
-
-.report-section { border-top: 1px solid #e9ecef; padding: 16px; background: white; }
-.report-section h6 { font-size: 13px; font-weight: 600; }
-
-@media (max-width: 992px) {
-    #sidebar { width: 320px; }
-    #map { margin-left: 320px; }
-}
-@media (max-width: 768px) {
-    #sidebar { width: 100%; height: 45%; top: 59px; position: relative; }
-    #map { margin-left: 0; height: 55vh; }
-    .sidebar-inner { padding: 12px; }
-}
-</style>
 {% endblock %}
 {% block content %}
-<div id="sidebar">
+<div class="planner-layout" id="planner-layout">\n<div id="sidebar" aria-label="Route planning controls">
     <div class="sidebar-inner">
-                <div class="d-flex align-items-center gap-2 mb-3">
-                    <i class="bi bi-geo-alt fs-5 text-primary"></i>
-                    <h5 class="m-0" style="font-size:16px;font-weight:700;">Route Planner</h5>
-                    <span class="badge bg-info ms-auto" style="font-size:9px;font-weight:500;">India-wide</span>
-                </div>
+                <div class="sidebar-heading">
+            <i class="bi bi-geo-alt fs-4" aria-hidden="true"></i>
+            <div><h1>Plan a journey</h1><span class="sidebar-kicker">Compare routes across India</span></div>
+            <span class="badge">BETA</span>
+        </div>
 
         <div class="mb-2">
             <div class="section-label"><i class="bi bi-circle-fill me-1" style="color:#0d6efd;font-size:8px;"></i>Origin</div>
             <div class="input-group input-group-sm">
-                <input id="origin-input" class="form-control" placeholder="e.g. Connaught Place, Delhi" autocomplete="off">
+                <input id="origin-input" class="form-control" aria-label="Starting location" placeholder="e.g. Connaught Place, Delhi" autocomplete="off">
                 <button id="origin-pin-btn" class="btn btn-outline-success pin-btn" title="Click on map to set origin"><i class="bi bi-pin-map"></i></button>
             </div>
             <div id="origin-suggestions" class="suggestions-box"></div>
@@ -80,7 +27,7 @@ html, body, #map { height: 100%; margin: 0; }
         <div class="mb-2">
             <div class="section-label"><i class="bi bi-circle-fill me-1" style="color:#dc3545;font-size:8px;"></i>Destination</div>
             <div class="input-group input-group-sm">
-                <input id="dest-input" class="form-control" placeholder="e.g. MG Road, Bangalore" autocomplete="off">
+                <input id="dest-input" class="form-control" aria-label="Destination" placeholder="e.g. MG Road, Bengaluru" autocomplete="off">
                 <button id="dest-pin-btn" class="btn btn-outline-danger pin-btn" title="Click on map to set destination"><i class="bi bi-pin-map"></i></button>
             </div>
             <div id="dest-suggestions" class="suggestions-box"></div>
@@ -102,7 +49,7 @@ html, body, #map { height: 100%; margin: 0; }
             </select>
         </div>
 
-        <button id="find-route-btn" class="btn btn-primary w-100 mb-3 d-flex align-items-center justify-content-center gap-2">
+        <button id="find-route-btn" type="button" class="btn btn-primary w-100 mb-3 d-flex align-items-center justify-content-center gap-2">
             <i class="bi bi-signpost-2"></i> Find Route
             <span class="spinner" id="route-spinner"></span>
         </button>
@@ -135,9 +82,7 @@ html, body, #map { height: 100%; margin: 0; }
         </div>
     </div>
 
-    <div class="px-3 py-2 bg-white border-top" style="font-size:10px;color:#6c757d;">
-        <i class="bi bi-globe2 me-1"></i>Covers 34+ Indian cities &middot; 83 demo routes &middot; 271 congestion logs
-    </div>
+    <div class="sidebar-footnote"><i class="bi bi-info-circle me-1" aria-hidden="true"></i>Prototype data and indicative estimates. Map data © OpenStreetMap contributors.</div>
     <div class="report-section">
         <h6><i class="bi bi-megaphone me-1"></i>Report Road Condition</h6>
         <div class="mb-2">
@@ -159,11 +104,29 @@ html, body, #map { height: 100%; margin: 0; }
                 <option value="critical">Critical</option>
             </select>
             <textarea id="rc-desc" class="form-control form-control-sm mb-1" placeholder="Description (optional)" rows="2"></textarea>
-            <button id="report-condition-btn" class="btn btn-sm btn-warning w-100"><i class="bi bi-send me-1"></i>Submit Report</button>
+            <button id="report-condition-btn" type="button" class="btn btn-sm btn-warning w-100"><i class="bi bi-send me-1"></i>Submit Report</button>
         </div>
     </div>
 </div>
-<div id="map"></div>
+<div id="map-stage" aria-label="Interactive route map">
+    <div id="map" role="application" aria-label="Map of India. Use the route planner controls to choose origin and destination."></div>
+    <div class="map-topline">
+        <div class="map-status"><i class="bi bi-globe-asia-australia" aria-hidden="true"></i><span>India mobility map<small>Choose locations or drop pins to plan a route</small></span></div>
+        <div class="map-actions">
+            <button class="app-icon-btn" type="button" id="sidebar-toggle-btn" aria-label="Hide route planner" title="Show or hide planner"><i class="bi bi-layout-sidebar-inset" aria-hidden="true"></i></button>
+            <button class="app-icon-btn" type="button" id="map-home-btn" aria-label="Reset map view" title="Reset map view"><i class="bi bi-crosshair" aria-hidden="true"></i></button>
+            <button class="app-icon-btn" type="button" id="map-locate-btn" aria-label="Use my location" title="Use my location"><i class="bi bi-crosshair2" aria-hidden="true"></i></button>
+        </div>
+    </div>
+    <div class="map-legend" aria-label="Traffic legend">
+        <span><i class="traffic-dot" style="background:#28a745"></i>Light</span>
+        <span><i class="traffic-dot" style="background:#ffc107"></i>Moderate</span>
+        <span><i class="traffic-dot" style="background:#fd7e14"></i>Heavy</span>
+        <span><i class="traffic-dot" style="background:#dc3545"></i>Congested</span>
+    </div>
+</div>
+</div>
+<div id="toast-region" class="toast-container position-fixed top-0 end-0 p-3" style="z-index:2000" aria-live="polite" aria-atomic="true"></div>
 
 <script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
