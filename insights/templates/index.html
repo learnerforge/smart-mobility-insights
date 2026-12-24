@@ -58,7 +58,7 @@
         <div class="section-label mb-1">Overlays</div>
         <div class="toggle-btn-group mb-2">
             <button id="toggle-conditions-btn" type="button" aria-pressed="false" class="btn btn-sm btn-outline-secondary"><i class="bi bi-exclamation-triangle me-1"></i>Conditions</button>
-            <button id="toggle-traffic-overlay-btn" type="button" aria-pressed="false" class="btn btn-sm btn-outline-secondary"><i class="bi bi-bar-chart me-1"></i>Traffic</button>
+            <button id="toggle-traffic-overlay-btn" type="button" aria-pressed="false" class="btn btn-sm btn-outline-secondary"><i class="bi bi-bar-chart me-1"></i>Severity</button>
             <button id="toggle-plazas-btn" type="button" aria-pressed="true" class="btn btn-sm btn-secondary"><i class="bi bi-credit-card me-1"></i>Plazas</button>
             <button id="toggle-highways-btn" type="button" aria-pressed="true" class="btn btn-sm btn-secondary"><i class="bi bi-road me-1"></i>Highways</button>
         </div>
@@ -118,7 +118,7 @@
 </section>
 </div>
 <div id="map-stage" aria-label="Interactive route map">
-    <div id="map" role="application" aria-label="Map of India. Use the route planner controls to choose origin and destination."></div>
+    <div id="map" role="region" aria-label="Map of India. Use the route planner controls to choose origin and destination."></div>
     <div class="map-topline">
         <div class="map-status"><i class="bi bi-globe-asia-australia" aria-hidden="true"></i><span>India mobility map<small>Choose locations or drop pins to plan a route</small></span></div>
         <div class="map-actions">
@@ -655,7 +655,7 @@ function loadRoadConditions() {
 document.getElementById('toggle-traffic-overlay-btn').addEventListener('click', function() {
     trafficVisible = !trafficVisible;
     this.setAttribute('aria-pressed', String(trafficVisible));
-    this.innerHTML = trafficVisible ? '<i class="bi bi-eye-slash me-1"></i>Hide Traffic' : '<i class="bi bi-bar-chart me-1"></i>Traffic';
+    this.innerHTML = trafficVisible ? '<i class="bi bi-eye-slash me-1"></i>Hide Severity' : '<i class="bi bi-bar-chart me-1"></i>Severity';
     this.classList.toggle('btn-secondary');
     this.classList.toggle('btn-outline-secondary');
     if (trafficVisible) {
