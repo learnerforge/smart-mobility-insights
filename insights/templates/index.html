@@ -146,6 +146,12 @@ function escapeHTML(value) {
     return String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 }
 
+function parseApiResponse(response) {
+    return response.json().then(data => {
+        if (!response.ok) throw new Error(data.error || ('Request failed (' + response.status + ')'));
+        return data;
+    });
+}
 function showToast(message, kind = "info") {
     const region = document.getElementById('toast-region');
     const toast = document.createElement('div');
@@ -206,7 +212,7 @@ function setLoading(btn, loading) {
 
 function reverseGeocode(lat, lng) {
     return fetch(`/api/reverse-geocode/?lat=${lat}&lng=${lng}`)
-        .then(r => r.json())
+        .then(parseApiResponse)
         .then(d => d.display_name || `${lat.toFixed(4)}, ${lng.toFixed(4)}`)
         .catch(() => `${lat.toFixed(4)}, ${lng.toFixed(4)}`);
 }
@@ -462,7 +468,7 @@ function findRoute() {
             vehicle: vehicle,
         })
     })
-    .then(r => r.json())
+    .then(parseApiResponse)
     .then(data => {
         const container = document.getElementById('routes-container');
         container.innerHTML = '';
@@ -612,7 +618,7 @@ document.getElementById('toggle-conditions-btn').addEventListener('click', funct
 
 function loadRoadConditions() {
     fetch('/api/road-conditions/')
-        .then(r => r.json())
+        .then(parseApiResponse)
         .then(data => {
             conditionMarkers.forEach(m => map.removeLayer(m));
             conditionMarkers = [];
@@ -659,7 +665,7 @@ document.getElementById('toggle-traffic-overlay-btn').addEventListener('click', 
 
 function loadTrafficOverlay() {
     fetch('/api/road-conditions/')
-        .then(r => r.json())
+        .then(parseApiResponse)
         .then(data => {
             trafficOverlay.forEach(l => map.removeLayer(l));
             trafficOverlay = [];
@@ -695,7 +701,7 @@ document.getElementById('report-condition-btn').addEventListener('click', functi
             description: document.getElementById('rc-desc').value,
         })
     })
-    .then(r => r.json())
+    .then(parseApiResponse)
     .then(data => {
         if (data.id) {
             showToast('Report submitted. Status: ' + data.status, 'success');
@@ -778,7 +784,7 @@ function tollIcon(avgToll) {
 
 function loadTollPlazas() {
     fetch('/api/toll-plazas/')
-        .then(r => r.json())
+        .then(parseApiResponse)
         .then(data => {
             plazaClusterGroup.clearLayers();
             data.forEach(p => {
@@ -856,7 +862,7 @@ function renderHighways(filterNh) {
 
 function loadNationalHighways() {
     fetch('/api/national-highways/')
-        .then(r => r.json())
+        .then(parseApiResponse)
         .then(data => {
             allHighwayData = data;
             // Populate NH filter dropdown
