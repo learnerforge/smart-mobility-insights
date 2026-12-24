@@ -1,5 +1,6 @@
 import json
 import logging
+import math
 import time
 from datetime import datetime, timedelta
 
@@ -132,16 +133,39 @@ def api_geocode(request):
 @require_POST
 def api_route(request):
     try:
-        body = json.loads(request.body)
-        origin_lat = body["origin_lat"]
-        origin_lng = body["origin_lng"]
-        dest_lat = body["dest_lat"]
-        dest_lng = body["dest_lng"]
-        origin_name = body.get("origin_name", "")
-        dest_name = body.get("dest_name", "")
-        vehicle = body.get("vehicle", "car")
+        try:
+            body = json.loads(request.body)
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            return JsonResponse({"error": "Request body must be valid JSON."}, status=400)
+        if not isinstance(body, dict):
+            return JsonResponse({"error": "Request body must be a JSON object."}, status=400)
+
+        try:
+            origin_lat = float(body["origin_lat"])
+            origin_lng = float(body["origin_lng"])
+            dest_lat = float(body["dest_lat"])
+            dest_lng = float(body["dest_lng"])
+        except (KeyError, TypeError, ValueError):
+            return JsonResponse({"error": "Valid origin and destination coordinates are required."}, status=400)
+
+        coordinates = (origin_lat, origin_lng, dest_lat, dest_lng)
+        if not all(math.isfinite(value) for value in coordinates):
+            return JsonResponse({"error": "Coordinates must be finite numbers."}, status=400)
+        if not (-90 <= origin_lat <= 90 and -90 <= dest_lat <= 90):
+            return JsonResponse({"error": "Latitude must be between -90 and 90."}, status=400)
+        if not (-180 <= origin_lng <= 180 and -180 <= dest_lng <= 180):
+            return JsonResponse({"error": "Longitude must be between -180 and 180."}, status=400)
+
+        origin_name = str(body.get("origin_name", "")).strip()[:255]
+        dest_name = str(body.get("dest_name", "")).strip()[:255]
+        vehicle = str(body.get("vehicle", "car")).lower()
+        allowed_vehicles = {choice[0] for choice in Trip.VEHICLE_CHOICES}
+        if vehicle not in allowed_vehicles:
+            return JsonResponse({"error": "Unsupported vehicle type."}, status=400)
 
         osrm_data = get_routes(origin_lat, origin_lng, dest_lat, dest_lng)
+        if osrm_data.get("code") != "Ok" or not osrm_data.get("routes"):
+            return JsonResponse({"error": "No drivable route was returned for these locations."}, status=422)
         congestion_logs = list(CongestionLog.objects.all().values("location_name", "lat", "lng"))
         traffic = get_traffic_info(
             origin_name, dest_name, congestion_logs,
@@ -218,7 +242,8 @@ def api_route(request):
                     r["tags"].append("Best")
 
         if routes:
-            r = routes[0]
+            # Persist the route actually recommended by the comparison score.
+            r = next((candidate for candidate in routes if candidate["recommended"]), routes[0])
             trip = Trip.objects.create(
                 user=request.user,
                 origin_name=origin_name,
@@ -247,23 +272,10 @@ def api_route(request):
                     pricing_model=r["pricing_model"],
                 )
 
-            for name, lat, lng in [(origin_name, origin_lat, origin_lng), (dest_name, dest_lat, dest_lng)]:
-                existing = CongestionLog.objects.filter(
-                    location_name=name, lat=lat, lng=lng,
-                ).first()
-                if not existing:
-                    CongestionLog.objects.create(
-                        location_name=name,
-                        lat=lat,
-                        lng=lng,
-                        level=traffic["factor"],
-                        source="query",
-                    )
-
         return JsonResponse({"routes": routes, "traffic": traffic})
-    except Exception as e:
-        logger.exception("Route planning failed for user %s", request.user.username)
-        return JsonResponse({"error": str(e)}, status=500)
+    except Exception:
+        logger.exception("Route planning failed for user %s", request.user.pk)
+        return JsonResponse({"error": "Route planning is temporarily unavailable. Please try again."}, status=502)
 
 
 @login_required
