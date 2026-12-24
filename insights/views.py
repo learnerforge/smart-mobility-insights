@@ -115,9 +115,9 @@ def map_view(request):
 
 @login_required
 def api_geocode(request):
-    q = request.GET.get("q", "")
-    if not q:
-        return JsonResponse({"error": "Missing query"}, status=400)
+    q = request.GET.get("q", "").strip()
+    if len(q) < 2 or len(q) > 200:
+        return JsonResponse({"error": "Search query must contain 2 to 200 characters."}, status=400)
     try:
         results = geocode(q)
         data = [
@@ -125,9 +125,9 @@ def api_geocode(request):
             for r in results
         ]
         return JsonResponse(data, safe=False)
-    except Exception as e:
-        logger.exception("Geocode failed for query: %s", q)
-        return JsonResponse({"error": str(e)}, status=500)
+    except Exception:
+        logger.exception("Geocode provider request failed")
+        return JsonResponse({"error": "Geocoding is temporarily unavailable. Please try again."}, status=502)
 
 
 @login_required
@@ -417,15 +417,24 @@ def api_road_condition_stats(request):
 def api_reverse_geocode(request):
     lat = request.GET.get("lat")
     lng = request.GET.get("lng")
-    if not lat or not lng:
+    if lat is None or lng is None:
         return JsonResponse({"error": "Missing lat/lng"}, status=400)
     try:
+        latitude, longitude = float(lat), float(lng)
+        if not math.isfinite(latitude) or not math.isfinite(longitude):
+            raise ValueError
+        if not -90 <= latitude <= 90 or not -180 <= longitude <= 180:
+            raise ValueError
+    except (TypeError, ValueError):
+        return JsonResponse({"error": "Latitude or longitude is outside its valid range."}, status=400)
+    try:
         from .routing import reverse_geocode
-        result = reverse_geocode(float(lat), float(lng))
-        display_name = result.get("display_name", f"{lat}, {lng}")
+        result = reverse_geocode(latitude, longitude)
+        display_name = result.get("display_name", f"{latitude}, {longitude}")
         return JsonResponse({"display_name": display_name})
-    except Exception as e:
-        return JsonResponse({"error": str(e)}, status=500)
+    except Exception:
+        logger.exception("Reverse-geocode provider request failed")
+        return JsonResponse({"error": "Reverse geocoding is temporarily unavailable. Please try again."}, status=502)
 
 
 def health_check(request):
