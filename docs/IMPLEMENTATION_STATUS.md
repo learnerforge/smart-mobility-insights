@@ -10,7 +10,7 @@ This file records what has actually been implemented on the current development 
 - Added `docs/DATA_PROVENANCE.md` with dataset-by-dataset source classification and minimum future ingestion metadata.
 - Corrected README claims that previously described bundled/generated sample records as live or verified government extracts.
 - Added visible sample-data disclosure to the route planner and the mobility intelligence dashboard.
-- Made synthetic FASTag fixture generation reproducible across Python processes.
+- Made synthetic FASTag fixture generation reproducible across Python processes using a stable SHA-256 seed.
 
 ### Routing and user-submitted data
 - Added finite-number and geographic-range validation for route coordinates.
