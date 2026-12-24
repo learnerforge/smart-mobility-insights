@@ -57,10 +57,10 @@
 
         <div class="section-label mb-1">Overlays</div>
         <div class="toggle-btn-group mb-2">
-            <button id="toggle-conditions-btn" class="btn btn-sm btn-outline-secondary"><i class="bi bi-exclamation-triangle me-1"></i>Conditions</button>
-            <button id="toggle-traffic-overlay-btn" class="btn btn-sm btn-outline-secondary"><i class="bi bi-bar-chart me-1"></i>Traffic</button>
-            <button id="toggle-plazas-btn" class="btn btn-sm btn-secondary"><i class="bi bi-credit-card me-1"></i>Plazas</button>
-            <button id="toggle-highways-btn" class="btn btn-sm btn-secondary"><i class="bi bi-road me-1"></i>Highways</button>
+            <button id="toggle-conditions-btn" type="button" aria-pressed="false" class="btn btn-sm btn-outline-secondary"><i class="bi bi-exclamation-triangle me-1"></i>Conditions</button>
+            <button id="toggle-traffic-overlay-btn" type="button" aria-pressed="false" class="btn btn-sm btn-outline-secondary"><i class="bi bi-bar-chart me-1"></i>Traffic</button>
+            <button id="toggle-plazas-btn" type="button" aria-pressed="true" class="btn btn-sm btn-secondary"><i class="bi bi-credit-card me-1"></i>Plazas</button>
+            <button id="toggle-highways-btn" type="button" aria-pressed="true" class="btn btn-sm btn-secondary"><i class="bi bi-road me-1"></i>Highways</button>
         </div>
         <div class="mb-3">
             <select id="nh-filter" class="form-select form-select-sm">
@@ -75,7 +75,7 @@
   </div>
   <div id="trip-history-list" hidden aria-live="polite"><p class="small text-secondary mb-0">Your saved journeys will appear here.</p></div>
 </section>
-        <div id="results" style="display:none;">
+        <div id="results" style="display:none;" aria-live="polite">
             <div class="section-label border-bottom pb-2 mb-3"><i class="bi bi-routes me-1"></i>Route Options</div>
             <p class="estimate-disclaimer"><i class="bi bi-info-circle me-1" aria-hidden="true"></i>ETA is based on road-network duration with prototype adjustments; it is not a live traffic prediction. Toll values may be indicative historical averages, not official tariffs.</p>
             <div id="routes-container"></div>
@@ -606,6 +606,7 @@ function findRoute() {
 
 document.getElementById('toggle-conditions-btn').addEventListener('click', function() {
     conditionsVisible = !conditionsVisible;
+    this.setAttribute('aria-pressed', String(conditionsVisible));
     this.innerHTML = conditionsVisible ? '<i class="bi bi-eye-slash me-1"></i>Hide Conditions' : '<i class="bi bi-exclamation-triangle me-1"></i>Conditions';
     this.classList.toggle('btn-secondary');
     this.classList.toggle('btn-outline-secondary');
@@ -653,6 +654,7 @@ function loadRoadConditions() {
 
 document.getElementById('toggle-traffic-overlay-btn').addEventListener('click', function() {
     trafficVisible = !trafficVisible;
+    this.setAttribute('aria-pressed', String(trafficVisible));
     this.innerHTML = trafficVisible ? '<i class="bi bi-eye-slash me-1"></i>Hide Traffic' : '<i class="bi bi-bar-chart me-1"></i>Traffic';
     this.classList.toggle('btn-secondary');
     this.classList.toggle('btn-outline-secondary');
@@ -744,6 +746,7 @@ let allHighwayData = [];
 
 document.getElementById('toggle-plazas-btn').addEventListener('click', function() {
     plazasVisible = !plazasVisible;
+    this.setAttribute('aria-pressed', String(plazasVisible));
     this.innerHTML = plazasVisible ? '<i class="bi bi-eye-slash me-1"></i>Plazas' : '<i class="bi bi-credit-card me-1"></i>Plazas';
     this.classList.toggle('btn-secondary');
     this.classList.toggle('btn-outline-secondary');
@@ -756,6 +759,7 @@ document.getElementById('toggle-plazas-btn').addEventListener('click', function(
 
 document.getElementById('toggle-highways-btn').addEventListener('click', function() {
     highwaysVisible = !highwaysVisible;
+    this.setAttribute('aria-pressed', String(highwaysVisible));
     this.innerHTML = highwaysVisible ? '<i class="bi bi-eye-slash me-1"></i>Highways' : '<i class="bi bi-road me-1"></i>Highways';
     this.classList.toggle('btn-secondary');
     this.classList.toggle('btn-outline-secondary');
