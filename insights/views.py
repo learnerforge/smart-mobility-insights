@@ -292,8 +292,14 @@ def api_route(request):
 
 @login_required
 def api_trips(request):
-    page = max(int(request.GET.get("page", 1)), 1)
-    per_page = min(int(request.GET.get("per_page", 100)), 500)
+    try:
+        page = int(request.GET.get("page", 1))
+        per_page = int(request.GET.get("per_page", 100))
+    except (TypeError, ValueError):
+        return JsonResponse({"error": "Page and per_page must be integers."}, status=400)
+    if page < 1 or per_page < 1:
+        return JsonResponse({"error": "Page and per_page must be positive integers."}, status=400)
+    per_page = min(per_page, 100)
     offset = (page - 1) * per_page
     trips = Trip.objects.filter(user=request.user).values(
         "id", "origin_name", "dest_name", "distance_km", "toll_amount",
@@ -343,16 +349,22 @@ def api_road_conditions(request):
     lat = request.GET.get("lat")
     lng = request.GET.get("lng")
     radius = request.GET.get("radius")
-    if lat and lng and radius:
+    if any(value is not None for value in (lat, lng, radius)):
         try:
+            if not all(value is not None for value in (lat, lng, radius)):
+                raise ValueError
             clat, clng, r = float(lat), float(lng), float(radius)
-            ids = []
-            for rc in qs:
-                if _haversine(clat, clng, rc.lat, rc.lng) <= r:
-                    ids.append(rc.id)
-            qs = qs.filter(id__in=ids)
-        except ValueError:
-            pass
+            if not all(math.isfinite(value) for value in (clat, clng, r)):
+                raise ValueError
+            if not -90 <= clat <= 90 or not -180 <= clng <= 180 or not 0 < r <= 50:
+                raise ValueError
+        except (TypeError, ValueError):
+            return JsonResponse({"error": "Provide valid coordinates and a radius between 0 and 50 km."}, status=400)
+        ids = []
+        for rc in qs:
+            if _haversine(clat, clng, rc.lat, rc.lng) <= r:
+                ids.append(rc.id)
+        qs = qs.filter(id__in=ids)
     data = list(qs.values(
         "id", "road_name", "lat", "lng", "condition_type", "severity",
         "description", "report_count", "status", "created_at",
