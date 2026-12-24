@@ -392,7 +392,7 @@ document.getElementById('clear-btn').addEventListener('click', function() {
 });
 
 document.getElementById('find-route-btn').addEventListener('click', findRoute);
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && !isLoading) findRoute(); });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.ctrlKey && !isLoading) { e.preventDefault(); findRoute(); } });
 
 function findRoute() {
     const origin = document.getElementById('origin-input');
@@ -400,8 +400,8 @@ function findRoute() {
     const vehicle = document.getElementById('vehicle-select').value;
 
     if (!origin.dataset.lat || !dest.dataset.lat) {
-        if (!origin.dataset.lat) alert('Please set origin (type or click pin on map)');
-        else alert('Please set destination (type or click pin on map)');
+        if (!origin.dataset.lat) showToast('Choose an origin using a suggestion or map pin.', 'error');
+        else showToast('Choose a destination using a suggestion or map pin.', 'error');
         return;
     }
 
@@ -468,7 +468,7 @@ function findRoute() {
                 route.toll_plazas.forEach(p => {
                     const dist = p.distance_km ? ` <span class="text-muted">${p.distance_km}km</span>` : '';
                     plazaHtml += `<div style="font-size:10px;line-height:1.6;padding:0 4px;display:flex;justify-content:space-between;border-bottom:1px solid #f0f0f0;">
-                        <span>${p.name} <span class="text-muted">(${p.state})</span>${dist}</span>
+                        <span>${escapeHTML(p.name)} <span class="text-muted">(${escapeHTML(p.state)})</span>${dist}</span>
                         <span class="fw-bold" style="white-space:nowrap;">₹${p.avg_toll}</span>
                     </div>`;
                 });
@@ -479,7 +479,7 @@ function findRoute() {
                 const badgeColors = {Fastest: '#198754', Cheapest: '#0d6efd', Best: '#dc3545'};
                 tagsHtml = '<div class="mt-1" style="display:flex;gap:4px;flex-wrap:wrap;">';
                 route.tags.forEach(t => {
-                    tagsHtml += `<span class="badge" style="background:${badgeColors[t] || '#6c757d'};font-size:10px;">${t}</span>`;
+                    tagsHtml += `<span class="badge" style="background:${badgeColors[t] || '#6c757d'};font-size:10px;">${escapeHTML(t)}</span>`;
                 });
                 tagsHtml += '</div>';
             }
@@ -496,7 +496,7 @@ function findRoute() {
                 </div>
                 <div class="mt-1"><span class="label">Pricing:</span> ${route.pricing_model || 'N/A'}${route.pricing_model === 'fastag' ? ' <span class="badge bg-primary" style="font-size:9px;">volume-based</span>' : ''}</div>
                 ${route.road_condition_factor > 0 ? `<div class="mt-1 text-danger small">Road condition delay: +${(route.road_condition_factor * 100).toFixed(0)}%</div>` : ''}
-                ${route.traffic.weather_factor > 0 ? `<div class="mt-1 text-primary small"><strong>Weather:</strong> ${route.traffic.weather_description} — +${(route.traffic.weather_factor * 100).toFixed(0)}% delay</div>` : ''}
+                ${route.traffic.weather_factor > 0 ? `<div class="mt-1 text-primary small"><strong>Weather:</strong> ${escapeHTML(route.traffic.weather_description)} — +${(route.traffic.weather_factor * 100).toFixed(0)}% delay</div>` : ''}
                 ${hasPlazas ? '<div class="mt-1 text-center"><span class="badge bg-light text-primary border" style="font-size:9px;cursor:pointer;">▼ Toll Plazas (' + route.toll_plazas.length + ')</span></div>' : ''}
                 ${plazaHtml}
             `;
@@ -554,7 +554,7 @@ function findRoute() {
         updatePinMarkers();
     })
     .catch(err => {
-        alert('Route error: ' + (err.message || 'Unknown error'));
+        showToast('Route could not be calculated: ' + (err.message || 'Unknown error'), 'error');
     })
     .finally(() => {
         setLoading(btn, false);
@@ -601,11 +601,11 @@ function loadRoadConditions() {
                         iconAnchor: [12, 12],
                     })
                 }).addTo(map);
-                marker.bindPopup(`<strong>${rc.road_name}</strong><br>Type: ${rc.condition_type}<br>Severity: ${rc.severity}<br>Status: ${rc.status}<br>Reports: ${rc.report_count}${rc.description ? '<br>' + rc.description : ''}`);
+                marker.bindPopup(`<strong>${escapeHTML(rc.road_name)}</strong><br>Type: ${escapeHTML(rc.condition_type)}<br>Severity: ${escapeHTML(rc.severity)}<br>Status: ${escapeHTML(rc.status)}<br>Reports: ${rc.report_count}${rc.description ? '<br>' + rc.description : ''}`);
                 conditionMarkers.push(marker);
             });
         })
-        .catch(() => alert('Failed to load road conditions'));
+        .catch(() => showToast('Road conditions could not be loaded. Try again.', 'error'));
 }
 
 document.getElementById('toggle-traffic-overlay-btn').addEventListener('click', function() {
@@ -635,17 +635,17 @@ function loadTrafficOverlay() {
                     radius: rc.severity === 'critical' ? 10 : rc.severity === 'high' ? 8 : rc.severity === 'medium' ? 6 : 4,
                     color: color, fillColor: color, fillOpacity: 0.4, weight: 1, opacity: 0.6
                 }).addTo(map);
-                circle.bindPopup(`<strong>${rc.road_name}</strong><br>Type: ${rc.condition_type}<br>Severity: ${rc.severity}`);
+                circle.bindPopup(`<strong>${escapeHTML(rc.road_name)}</strong><br>Type: ${escapeHTML(rc.condition_type)}<br>Severity: ${escapeHTML(rc.severity)}`);
                 trafficOverlay.push(circle);
             });
         })
-        .catch(() => alert('Failed to load traffic data'));
+        .catch(() => showToast('Traffic overlay could not be loaded. Try again.', 'error'));
 }
 
 document.getElementById('report-condition-btn').addEventListener('click', function() {
     const roadName = document.getElementById('rc-road-name').value.trim();
-    if (!roadName) { alert('Enter a road name'); return; }
-    if (!map.getCenter()) { alert('Map not ready'); return; }
+    if (!roadName) { showToast('Enter a road name before submitting.', 'error'); return; }
+    if (!map.getCenter()) { showToast('The map is still loading.', 'error'); return; }
     const center = map.getCenter();
     fetch('/api/road-conditions/report/', {
         method: 'POST',
@@ -662,13 +662,13 @@ document.getElementById('report-condition-btn').addEventListener('click', functi
     .then(r => r.json())
     .then(data => {
         if (data.id) {
-            alert('Report submitted. Status: ' + data.status);
+            showToast('Report submitted. Status: ' + data.status, 'success');
             if (conditionsVisible) loadRoadConditions();
         } else {
-            alert('Error: ' + (data.error || 'Unknown'));
+            showToast('Report failed: ' + (data.error || 'Unknown error'), 'error');
         }
     })
-    .catch(err => alert('Error: ' + err.message));
+    .catch(err => showToast('Report failed: ' + err.message, 'error'));
 });
 
 // === Highway colour palette by NH number range ===
@@ -752,10 +752,10 @@ function loadTollPlazas() {
                 m.bindPopup(`
                     <div style="min-width:200px;">
                         <strong style="font-size:14px;">${p.name}</strong><br>
-                        <span style="color:#6c757d;">${p.state}</span>
+                        <span style="color:#6c757d;">${escapeHTML(p.state)}</span>
                         <hr style="margin:6px 0;">
                         <table style="font-size:13px;width:100%;">
-                            <tr><td style="padding-right:12px;">Type</td><td><strong>${p.plaza_type}</strong></td></tr>
+                            <tr><td style="padding-right:12px;">Type</td><td><strong>${escapeHTML(p.plaza_type)}</strong></td></tr>
                             <tr><td>Avg Toll</td><td><strong style="color:#0d6efd;">₹${avgToll}</strong></td></tr>
                             <tr><td>Total Vehicles</td><td><strong>${vehicles}</strong></td></tr>
                         </table>
@@ -780,8 +780,8 @@ function renderHighways(filterNh) {
             const layer = L.geoJSON(h.geometry, {
                 style: { color, weight: 2.5, opacity: 0.8 }
             });
-            let popupText = `<strong>${h.nh_number}</strong>`;
-            if (h.name && h.name !== h.nh_number) popupText += `<br>${h.name}`;
+            let popupText = `<strong>${escapeHTML(h.nh_number)}</strong>`;
+            if (h.name && h.name !== h.nh_number) popupText += `<br>${escapeHTML(h.name)}`;
             if (h.length_km) popupText += `<br>Length: ${h.length_km} km`;
             layer.bindPopup(popupText);
             layer.addTo(map);
@@ -806,7 +806,7 @@ function renderHighways(filterNh) {
                     const label = L.marker([mid[1], mid[0]], {
                         icon: L.divIcon({
                             className: '',
-                            html: `<div style="background:${nhColor(h.nh_number)};color:#fff;padding:1px 6px;border-radius:3px;font-size:10px;font-weight:bold;white-space:nowrap;opacity:0.9;">${h.nh_number}</div>`,
+                            html: `<div style="background:${nhColor(h.nh_number)};color:#fff;padding:1px 6px;border-radius:3px;font-size:10px;font-weight:bold;white-space:nowrap;opacity:0.9;">${escapeHTML(h.nh_number)}</div>`,
                             iconSize: [0, 0],
                             iconAnchor: [0, 0],
                         })
