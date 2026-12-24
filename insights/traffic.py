@@ -1,6 +1,6 @@
 import logging
 import math
-from datetime import datetime
+from django.utils import timezone
 
 from .utils import load_config
 
@@ -17,7 +17,7 @@ def _to_minutes(t):
 
 
 def get_time_factor(config):
-    now = datetime.now()
+    now = timezone.localtime()
     current = now.hour * 60 + now.minute
     tc = config["traffic"]
 
