@@ -175,3 +175,22 @@ class RoadConditionApiValidationTests(TestCase):
             content_type="application/json",
         )
         self.assertEqual(response.status_code, 400)
+
+
+class ReadApiParameterValidationTests(TestCase):
+    def setUp(self):
+        user = User.objects.create_user(username="read-api-user", password="test-password-123")
+        self.client.force_login(user)
+
+    def test_trip_history_rejects_non_integer_pagination(self):
+        response = self.client.get("/api/trips/?page=abc&per_page=5")
+        self.assertEqual(response.status_code, 400)
+
+    def test_trip_history_caps_page_size(self):
+        response = self.client.get("/api/trips/?page=1&per_page=500")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["per_page"], 100)
+
+    def test_road_condition_search_rejects_invalid_radius(self):
+        response = self.client.get("/api/road-conditions/?lat=17.4&lng=78.4&radius=-1")
+        self.assertEqual(response.status_code, 400)
