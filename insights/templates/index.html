@@ -334,10 +334,10 @@ const suggestionTimers = {};
 function getSuggestions(input, target) {
     const val = input.value.trim();
     const box = document.getElementById(target);
+    const requestId = ++suggestionRequests[target];
     window.clearTimeout(suggestionTimers[target]);
-    if (val.length < 3) { suggestionRequests[target]++; box.replaceChildren(); return; }
+    if (val.length < 3) { box.replaceChildren(); return; }
     suggestionTimers[target] = window.setTimeout(async () => {
-        const requestId = ++suggestionRequests[target];
         try {
             const response = await fetch('/api/geocode/?q=' + encodeURIComponent(val));
             if (!response.ok) throw new Error('Location search unavailable');
