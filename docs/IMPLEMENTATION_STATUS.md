@@ -20,6 +20,7 @@ This file records what has actually been implemented on the current development 
 - Removed route-search writes to `CongestionLog`; a user asking for a route is not a traffic observation.
 - Uses only recent congestion observations for route estimates and incorporates the recorded severity level rather than treating every row as an equal count.
 - Validates road-condition report coordinates, types, severity, road name and description length before persistence.
+- Validates trip-history pagination and radius-filter parameters; spatial search radius is consistently interpreted in kilometres.
 - Sanitizes external geocoder errors returned to clients.
 - Applies one-request-per-second Nominatim pacing within a single application process for both forward and reverse geocoding.
 
@@ -33,7 +34,7 @@ This file records what has actually been implemented on the current development 
 - Added authenticated `/insights/` dashboard with six chart panels, year/state filters and responsive layouts.
 - Reuses existing API endpoints; no new analytics dependency or database migration was introduced.
 - Added Django CI for system checks, migration-drift checks and the test suite.
-- Added regression tests for route validation, recommended-route persistence, no synthetic congestion writes, failed FASTag refresh preservation, deterministic fixtures, dashboard authentication/rendering and road-condition payload validation.
+- Added regression tests for route validation, recommended-route persistence, no synthetic congestion writes, failed FASTag refresh preservation, deterministic fixtures, dashboard authentication/rendering, road-condition payload validation, spatial radius units, pagination bounds and FASTag fiscal-year filtering.
 
 ## Remaining engineering gates
 
