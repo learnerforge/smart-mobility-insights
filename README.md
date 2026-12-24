@@ -81,21 +81,21 @@ A Django-based smart mobility prototype for Indian route planning, indicative to
 
 ## 11 Integrated Government Datasets
 
-The system pulls data from 7 management commands, each loading real open government data:
+The management commands currently load a mixture of bundled sample records, generated demonstration values, and a third-party highway GeoJSON mirror. They are **not a verified live ingestion pipeline**. See [data provenance and limitations](docs/DATA_PROVENANCE.md) before using any values for research or operational decisions.
 
 | # | Dataset | Source | Records | Command |
 |---|---------|--------|--------:|:-------:|
-| 1 | **FASTag Transactions** | IHMCL (via OGD India) | 34,530 | `seed_fastag` |
-| 2 | **Toll Plazas** | IHMCL (via OGD India) | 3,453 | `seed_fastag` |
-| 3 | **National Highway Geospatial** | MORTH (GitHub) | 62,030 features (1,004 groups) | `seed_nh_highways` |
-| 4 | **Road Accidents (Violations)** | MORTH (via OGD) | 24 | `seed_road_accidents` |
-| 5 | **Road Accidents (Collision Type)** | MORTH (via OGD) | 15 | `seed_road_accidents` |
-| 6 | **Road Accidents (Road User)** | MORTH (via OGD) | 18 | `seed_road_accidents` |
-| 7 | **Road Statistics** | MORTH (via OGD) | 36 (3 yrs x 6 categories x 2 props) | `seed_road_statistics` |
-| 8 | **NETC Processing Rate** | NPCI (via OGD) | 15 | `seed_netc` |
-| 9 | **NETC Uptime** | NPCI (via OGD) | 12 | `seed_netc` |
-| 10 | **NETC Disputes** | NPCI (via OGD) | 10 | `seed_netc` |
-| 11 | **Economic Survey Tables** | MoSPI (historical) | 11 (1961–2024) | `seed_economic_survey` |
+| 1 | **FASTag Transactions** | Generated demonstration values; not a verified IHMCL extract | 34,530 | `seed_fastag` |
+| 2 | **Toll Plazas** | Bundled reference list; coordinates and official status require validation | 3,453 | `seed_fastag` |
+| 3 | **National Highway Geospatial** | Third-party GitHub GeoJSON mirror; not yet reconciled to an official MORTH release | 62,030 features (1,004 groups) | `seed_nh_highways` |
+| 4 | **Road Accidents (Violations)** | Bundled sample records; source extract not connected | 24 | `seed_road_accidents` |
+| 5 | **Road Accidents (Collision Type)** | Bundled sample records; source extract not connected | 15 | `seed_road_accidents` |
+| 6 | **Road Accidents (Road User)** | Bundled sample records; source extract not connected | 18 | `seed_road_accidents` |
+| 7 | **Road Statistics** | Bundled sample values; source extract not connected | 36 (3 yrs x 6 categories x 2 props) | `seed_road_statistics` |
+| 8 | **NETC Processing Rate** | Bundled sample values; source extract not connected | 15 | `seed_netc` |
+| 9 | **NETC Uptime** | Bundled sample values; source extract not connected | 12 | `seed_netc` |
+| 10 | **NETC Disputes** | Bundled sample values; source extract not connected | 10 | `seed_netc` |
+| 11 | **Economic Survey Tables** | Bundled sample records; official table references require verification | 11 (1961–2024) | `seed_economic_survey` |
 | — | **Demo Trips (India-wide)** | Generated | 83 (34 cities) | `seed_data` |
 | — | **Congestion Logs** | User-generated / Seed | 271 (20+ cities) | `seed_data` |
 | — | **Road Conditions** | User-generated / Seed | 50 (24+ cities) | `seed_data` |
@@ -110,7 +110,7 @@ The system pulls data from 7 management commands, each loading real open governm
 | Database | SQLite (geometries as JSONField + Python haversine for proximity) |
 | Frontend | Bootstrap 5, Leaflet.js, Chart.js |
 | External APIs | OSRM (routing), Nominatim (geocoding), OpenWeather (weather) |
-| Data Sources | IHMCL, MORTH, NPCI, MoSPI, Open Government Data India |
+| External integrations | OSRM, Nominatim, OpenWeather (optional); OGD CKAN helper is present but ingestion is not wired to source resources |
 
 ---
 
